@@ -9,6 +9,8 @@ const C = W / 2;
 // Tâm vòng hơi lệch lên để charm treo ở đáy không bị cắt
 const CY = 126;
 const R = 112;
+/** Màn mix: cắt bớt phần trống dưới vòng (charm treo được phép tràn ra ngoài khung) */
+const ROUND_H = 262;
 const DEG = 180 / Math.PI;
 const TAU = Math.PI * 2;
 const LEN = LENGTH_CM * 10;
@@ -53,7 +55,7 @@ function placeFlat(pieces: Piece[]): Placed[] {
 }
 
 /** Dây cước vòng tròn: ghép các mảnh cắt từ dải hình dây, xoay theo tiếp tuyến. */
-function RoundCord({ cord, pre }: { cord: Cord; pre: string }) {
+function RoundCord({ cord }: { cord: Cord }) {
   const h = Math.max(3, (cord.mm ?? 2) * pxPerMm('round'));
   if (!cord.imageUrl) return <circle cx={C} cy={CY} r={R} fill="none" stroke={cord.hex} strokeWidth={h} />;
   const circ = TAU * R;
@@ -68,17 +70,14 @@ function RoundCord({ cord, pre }: { cord: Cord; pre: string }) {
     tiles.push(
       <g key={i} transform={`translate(${C + R * Math.cos(a)} ${CY + R * Math.sin(a)}) rotate(${a * DEG + 90})`}>
         <svg x={-seg / 2 - 0.4} y={-h / 2} width={seg + 0.8} height={h} viewBox={`${off} 0 ${vw} 30`} preserveAspectRatio="none">
-          <use href={`#${pre}${right && cord.imageRightUrl ? 'cordR' : 'cordL'}`} />
+          {/* Vẽ hình trực tiếp (không dùng <use>): Safari iPhone không vẽ lại <use> khi đổi dây */}
+          <image href={(right && cord.imageRightUrl) || cord.imageUrl} width={290} height={30} preserveAspectRatio="none" />
         </svg>
       </g>,
     );
   }
   return (
     <g>
-      <defs>
-        <image id={`${pre}cordL`} href={cord.imageUrl} width={290} height={30} preserveAspectRatio="none" />
-        {cord.imageRightUrl && <image id={`${pre}cordR`} href={cord.imageRightUrl} width={290} height={30} preserveAspectRatio="none" />}
-      </defs>
       {/* Màu dây hiện ngay trong lúc hình dây đang tải */}
       <circle cx={C} cy={CY} r={R} fill="none" stroke={cord.hex} strokeWidth={h * 0.8} />
       {tiles}
@@ -95,12 +94,14 @@ function FlatCord({ cord, pre }: { cord: Cord; pre: string }) {
   const d = CLASP_D * FK;
   const mid = (FLAT.x0 + FLAT.x1) / 2;
   const a = FLAT.x0 + capL, b = FLAT.x1 - tubeR;
-  const fill = (right: boolean) => (cord.imageUrl ? `url(#${pre}pat${right ? 'R' : 'L'})` : cord.hex);
+  // id có mã dây để trình duyệt không dùng lại mẫu của dây cũ
+  const pid = `${pre}${cord.code.replace(/[^\w]/g, '')}pat`;
+  const fill = (right: boolean) => (cord.imageUrl ? `url(#${pid}${right ? 'R' : 'L'})` : cord.hex);
   return (
     <g>
       <defs>
         {[false, true].map((right) => (
-          <pattern key={String(right)} id={`${pre}pat${right ? 'R' : 'L'}`} patternUnits="userSpaceOnUse" x={0} y={FLAT.y - h / 2} width={tileW} height={h}>
+          <pattern key={String(right)} id={`${pid}${right ? 'R' : 'L'}`} patternUnits="userSpaceOnUse" x={0} y={FLAT.y - h / 2} width={tileW} height={h}>
             <image href={(right && cord.imageRightUrl) || cord.imageUrl} width={tileW} height={h} preserveAspectRatio="none" />
           </pattern>
         ))}
@@ -330,7 +331,7 @@ export function BraceletSvg({ cordCode, noCord, pieces, view = 'round', selected
   const flat = view === 'flat';
 
   return (
-    <svg ref={svgRef} viewBox={flat ? `0 0 ${FLAT.w} ${FLAT.h}` : `0 0 ${W} ${W}`}
+    <svg ref={svgRef} viewBox={flat ? `0 0 ${FLAT.w} ${FLAT.h}` : `0 0 ${W} ${interactive ? ROUND_H : W}`}
       className={`bracelet ${flat ? 'flat' : ''}`} role="img" aria-label={label}
       onPointerDown={interactive ? down : undefined}
       onPointerMove={interactive ? move : undefined}
@@ -351,9 +352,9 @@ export function BraceletSvg({ cordCode, noCord, pieces, view = 'round', selected
       </defs>
       {noCord ? <NoCordGuide view={view} /> : (
         <g filter={`url(#${pre}sh)`}>
-          {flat ? <FlatCord cord={cord} pre={pre} /> : (
+          {flat ? <FlatCord key={cord.code} cord={cord} pre={pre} /> : (
             <>
-              <RoundCord cord={cord} pre={pre} />
+              <RoundCord key={cord.code} cord={cord} />
               <Clasp pre={pre} x={C} y={CY - R} len={CLASP_MM * k} d={CLASP_D * k} nhan={cord.clasp === 'Khoá nhấn'} />
             </>
           )}

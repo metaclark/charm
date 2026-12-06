@@ -45,7 +45,7 @@ a { color: inherit; text-decoration: none; }
 .seg button { font-size: 12px; padding: 5px 12px; border-radius: 8px; }
 .seg button.on { background: var(--surface); font-weight: 600; box-shadow: 0 1px 2px #0000000f; }
 .stage-canvas { position: relative; }
-.stage-canvas.round { aspect-ratio: 1; max-height: 44dvh; margin: 0 auto; }
+.stage-canvas.round { aspect-ratio: 300 / 262; max-height: 36dvh; margin: 0 auto; }
 .stage-canvas.flat { height: 26dvh; max-height: 210px; display: flex; flex-direction: column; padding-top: 34px; }
 .flat-scroll { flex: 1; min-height: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
 .flat-scroll::-webkit-scrollbar { display: none; }
@@ -53,7 +53,7 @@ a { color: inherit; text-decoration: none; }
 .flat-track { position: relative; height: 4px; margin: 6px 30%; border-radius: 4px; background: var(--soft); }
 .flat-track span { position: absolute; top: 0; bottom: 0; border-radius: 4px; background: var(--accent); opacity: .55; }
 .bracelet { width: 100%; height: 100%; display: block; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
-.stage .bracelet { touch-action: none; }
+.stage .bracelet { touch-action: none; overflow: visible; }
 /* Dạng Ngang: trình duyệt tự cuộn ngang; chạm trúng charm thì không cuộn để kéo được */
 .stage .bracelet.flat { touch-action: pan-x; }
 /* Món trên vòng: trượt mượt khi đổi chỗ, nhấc lên khi kéo */

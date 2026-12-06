@@ -1,0 +1,136 @@
+import { useMemo, useState } from 'react';
+import { formatVnd, groupsOf } from '../catalog';
+import { useCatalog } from '../data/catalogStore';
+import { useMix } from '../store';
+import type { Bead, CatalogTab, Charm } from '../types';
+import { Icon } from './Icon';
+
+const TABS: { id: CatalogTab; label: string }[] = [
+  { id: 'vong', label: 'Vòng' },
+  { id: 'charm', label: 'Charm' },
+  { id: 'hat', label: 'Hạt' },
+];
+
+function CordPanel() {
+  const { cordCode, noCord, setCord } = useMix();
+  const cords = useCatalog((s) => s.cords);
+  const visible = cords.filter((c) => !c.hidden);
+  const cur = visible.find((c) => c.code === cordCode) ?? visible[0];
+
+  return (
+    <div className="cord-panel">
+      <div className="panel-label">
+        <span>{noCord ? 'Không lấy dây' : `Dây cước · ${cur.clasp}`}</span><b>{formatVnd(noCord ? 0 : cur.price)}</b>
+      </div>
+      {[...new Set(visible.map((c) => c.clasp))].map((clasp) => (
+        <div key={clasp} className="clasp-group">
+          <div className="clasp-name">{clasp}</div>
+          <div className="swatches" role="radiogroup" aria-label={`Màu dây ${clasp}`}>
+            {visible.filter((c) => c.clasp === clasp).map((c) => (
+              <button key={c.code} role="radio" aria-checked={!noCord && c.code === cordCode}
+                className={`swatch ${!noCord && c.code === cordCode ? 'on' : ''}`} onClick={() => setCord(c.code)}>
+                <span className="swatch-dot" style={c.imageUrl
+                  ? { background: `url(${c.imageUrl}) center / auto 140% repeat-x, ${c.hex}` }
+                  : { background: c.hex }} />
+                <span>{c.colorName}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+      <p className="hint"><Icon name="user" size={13} />Không cần chọn độ dài: tới tiệm, nhân viên sẽ đo tay và làm vòng vừa với bạn.</p>
+    </div>
+  );
+}
+
+function ItemGrid({ items, kind, query }: { items: (Charm | Bead)[]; kind: 'charm' | 'bead'; query: string }) {
+  const add = useMix((s) => s.add);
+  const order = useCatalog((s) => s.groups[kind]);
+  const [group, setGroup] = useState('Tất cả');
+  const visible = useMemo(() => items.filter((i) => !i.hidden && !i.soldOut), [items]);
+  const groups = useMemo(() => {
+    const g = ['Tất cả'];
+    if (visible.some((i) => i.isNew)) g.push('Mới');
+    // Theo thứ tự nhóm trong Admin, nhóm chưa xếp thì để cuối; bỏ nhóm không có món
+    const present = new Set(groupsOf(visible));
+    const sorted = [...order.filter((n) => present.has(n)), ...[...present].filter((n) => !order.includes(n))];
+    return [...g, ...sorted];
+  }, [visible, order]);
+
+  const q = query.trim().toLowerCase();
+  const shown = visible.filter((i) => {
+    if (q) return i.name.toLowerCase().includes(q) || i.code.toLowerCase().includes(q) || i.group.toLowerCase().includes(q);
+    if (group === 'Tất cả') return true;
+    if (group === 'Mới') return i.isNew;
+    return i.group === group;
+  });
+
+  return (
+    <>
+      {!q && (
+        <nav className="groups" aria-label="Nhóm">
+          {groups.map((g) => (
+            <button key={g} className={`group ${g === group ? 'on' : ''}`} onClick={() => setGroup(g)}>{g}</button>
+          ))}
+        </nav>
+      )}
+      <div className="grid">
+        {shown.map((i) => (
+          <button key={i.code} className="card" onClick={() => add(kind, i.code)} aria-label={`Thêm ${i.name}, ${formatVnd(i.price)}`}>
+            <span className="card-ph" style={{ background: i.imageUrl ? undefined : i.color }}>
+              {i.imageUrl && <img src={i.imageUrl} alt="" loading="lazy" />}
+            </span>
+            {i.isNew && <span className="tag new">Mới</span>}
+            <span className="card-name">{i.name}</span>
+            <span className="card-price">{formatVnd(i.price)}</span>
+          </button>
+        ))}
+        {!shown.length && <p className="empty">Không có món nào{q ? ` cho “${query}”` : ''}</p>}
+      </div>
+    </>
+  );
+}
+
+export function Catalog() {
+  const { tab, setTab } = useMix();
+  const charms = useCatalog((s) => s.charms);
+  const beads = useCatalog((s) => s.beads);
+  const [searching, setSearching] = useState(false);
+  const [query, setQuery] = useState('');
+  const listTab = tab === 'hat' ? 'hat' : 'charm';
+
+  return (
+    <section className="sheet" aria-label="Danh mục">
+      <div className="tabs" role="tablist">
+        {searching ? (
+          <div className="search">
+            <Icon name="search" size={16} />
+            <input autoFocus placeholder={listTab === 'hat' ? 'Tìm hạt theo tên, mã…' : 'Tìm charm theo tên, mã…'}
+              value={query} onChange={(e) => setQuery(e.target.value)} />
+            <button className="icon-btn ghost sm" aria-label="Đóng tìm kiếm" onClick={() => { setSearching(false); setQuery(''); }}>
+              <Icon name="x" size={16} />
+            </button>
+          </div>
+        ) : (
+          <>
+            {TABS.map((t) => (
+              <button key={t.id} role="tab" aria-selected={tab === t.id} className={`tab ${tab === t.id ? 'on' : ''}`} onClick={() => setTab(t.id)}>
+                {t.label}
+              </button>
+            ))}
+            <button className="icon-btn ghost sm push" aria-label="Tìm kiếm"
+              onClick={() => { if (tab === 'vong') setTab('charm'); setSearching(true); }}>
+              <Icon name="search" size={17} />
+            </button>
+          </>
+        )}
+      </div>
+      <div className="sheet-body">
+        {tab === 'vong' && !searching && <CordPanel />}
+        {(tab !== 'vong' || searching) && (listTab === 'hat'
+          ? <ItemGrid key="hat" items={beads} kind="bead" query={query} />
+          : <ItemGrid key="charm" items={charms} kind="charm" query={query} />)}
+      </div>
+    </section>
+  );
+}

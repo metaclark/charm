@@ -1,0 +1,9 @@
+node_modules
+dist
+.env
+.env.local
+.vercel
+.DS_Store
+*.tsbuildinfo
+# Hình tạm của PunPun, không commit / deploy
+public/punpun/

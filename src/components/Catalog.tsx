@@ -87,8 +87,10 @@ function ItemGrid({ items, kind, query }: { items: (Charm | Bead)[]; kind: 'char
             </span>
             {i.isNew && <span className="tag new">Mới</span>}
             <span className="card-name">{i.name}</span>
-            <span className="card-price">{'noPrice' in i && i.noPrice ? 'Liên hệ' : formatVnd(i.price)}</span>
-            {'weightChi' in i && i.weightChi ? <span className="card-sub">{formatChi(i.weightChi)}</span> : null}
+            {/* Charm: chỉ hiện chỉ vàng; hạt: hiện giá */}
+            {kind === 'charm'
+              ? ('weightChi' in i && i.weightChi ? <span className="card-price">{formatChi(i.weightChi)}</span> : null)
+              : <span className="card-price">{formatVnd(i.price)}</span>}
           </button>
         ))}
         {!shown.length && <p className="empty">Không có món nào{q ? ` cho “${query}”` : ''}</p>}

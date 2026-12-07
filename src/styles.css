@@ -45,7 +45,7 @@ a { color: inherit; text-decoration: none; }
 .seg button { font-size: 12px; padding: 5px 12px; border-radius: 8px; }
 .seg button.on { background: var(--surface); font-weight: 600; box-shadow: 0 1px 2px #0000000f; }
 .stage-canvas { position: relative; }
-.stage-canvas.round { aspect-ratio: 1; max-height: 42dvh; margin: 0 auto; }
+.stage-canvas.round { aspect-ratio: 1; max-height: 37dvh; margin: 0 auto; }
 .stage-canvas.flat { height: 26dvh; max-height: 210px; display: flex; flex-direction: column; padding-top: 34px; }
 .flat-scroll { flex: 1; min-height: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
 .flat-scroll::-webkit-scrollbar { display: none; }
@@ -129,7 +129,7 @@ a { color: inherit; text-decoration: none; }
 .card-ph { aspect-ratio: 1; border-radius: 10px; overflow: hidden; margin-bottom: 5px; }
 .card-ph { background: #fff; }
 .card-ph img { width: 100%; height: 100%; object-fit: contain; padding: 6px; }
-.card-name { font-size: 10px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-name { font-size: 10px; line-height: 1.25; min-height: 2.5em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
 .card-price { font-size: 11px; font-weight: 700; margin-top: 1px; }
 .card-sub { font-size: 9.5px; color: var(--muted); }
 .gold-line { font-size: 11px; color: var(--muted); padding: 8px 2px 0; }

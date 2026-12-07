@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { formatVnd, groupsOf } from '../catalog';
 import { formatChi } from '../lib/pricing';
 import { useCatalog } from '../data/catalogStore';
@@ -106,6 +106,11 @@ export function Catalog() {
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
   const listTab = tab === 'hat' ? 'hat' : 'charm';
+  // Đang tìm: thu gọn màn hình để kết quả không bị bàn phím che
+  useEffect(() => {
+    document.body.classList.toggle('is-searching', searching);
+    return () => document.body.classList.remove('is-searching');
+  }, [searching]);
 
   return (
     <section className="sheet" aria-label="Danh mục">

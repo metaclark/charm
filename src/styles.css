@@ -22,7 +22,9 @@ button:disabled { opacity: .35; cursor: default; }
 a { color: inherit; text-decoration: none; }
 
 .app {
-  height: 100dvh; max-width: 480px; margin: 0 auto;
+  /* Ghim vào màn hình, cao đúng vùng nhìn thấy (Safari + bàn phím); --app-h đặt trong App.tsx */
+  position: fixed; top: 0; left: 0; right: 0;
+  height: var(--app-h, 100dvh); max-width: 480px; margin: 0 auto;
   display: flex; flex-direction: column;
   padding-top: env(safe-area-inset-top);
 }
@@ -232,3 +234,8 @@ a { color: inherit; text-decoration: none; }
 /* Toast */
 .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--text); color: #fff; font-size: 13px; padding: 10px 16px; border-radius: 12px; box-shadow: 0 4px 16px #0003; max-width: 90vw; z-index: 20; animation: pop .18s ease-out; }
 @keyframes pop { from { opacity: 0; transform: translate(-50%, 8px); } }
+
+/* Đang tìm charm: ẩn đầu trang + card vòng để kết quả nằm trên bàn phím */
+body.is-searching .app > .header,
+body.is-searching .app > .stage { display: none; }
+body.is-searching .sheet { margin-top: 0; padding-top: env(safe-area-inset-top); }

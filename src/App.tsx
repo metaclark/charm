@@ -16,6 +16,19 @@ export default function App() {
   const cat = useCatalog();
   const linkDone = useRef(false);
 
+  // Chiều cao app = vùng nhìn thấy thật (Safari co giãn thanh công cụ, bàn phím mở)
+  useEffect(() => {
+    const vv = window.visualViewport;
+    const fit = () => {
+      document.documentElement.style.setProperty('--app-h', `${Math.round(vv ? vv.height : window.innerHeight)}px`);
+      window.scrollTo(0, 0);
+    };
+    fit();
+    vv?.addEventListener('resize', fit);
+    window.addEventListener('resize', fit);
+    return () => { vv?.removeEventListener('resize', fit); window.removeEventListener('resize', fit); };
+  }, []);
+
   // Tải danh mục, và tải lại mỗi khi khách quay lại app
   useEffect(() => {
     useCatalog.getState().load();

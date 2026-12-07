@@ -2,7 +2,33 @@ import { useEffect, useState } from 'react';
 import { Icon } from '../components/Icon';
 import type { ShopRow } from '../data/db';
 import type { ShopInfo } from '../types';
+import { formatVnd } from '../catalog';
 import { db, toast } from './api';
+import { NumberSheet } from './NumberSheet';
+import { usePricing } from './pricing';
+
+/** Giá vàng/chỉ: nhân viên cập nhật hằng ngày, giá charm tính theo giá này. */
+function GoldBox() {
+  const { p, missing, save } = usePricing();
+  const [open, setOpen] = useState(false);
+  if (missing) return null;
+  const stale = p?.gold_updated_at && new Date(p.gold_updated_at).toDateString() !== new Date().toDateString();
+  return (
+    <>
+      <button className="def-price gold" onClick={() => setOpen(true)} disabled={!p}>
+        <span>Giá vàng / chỉ
+          <small className={stale ? 'warn' : ''}>{p?.gold_updated_at ? `Cập nhật ${new Date(p.gold_updated_at).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })}${stale ? ' · chưa cập nhật hôm nay' : ''}` : 'Chưa nhập'}</small>
+        </span>
+        <b>{p?.gold_price ? formatVnd(p.gold_price) : '—'}</b><Icon name="edit" size={15} />
+      </button>
+      {open && (
+        <NumberSheet title="Giá vàng / chỉ hôm nay" money initial={p?.gold_price || null}
+          onSubmit={async (n) => { if (await save({ gold_price: Math.round(n), gold_updated_at: new Date().toISOString() })) toast('Đã cập nhật giá vàng'); }}
+          onClose={() => setOpen(false)} />
+      )}
+    </>
+  );
+}
 
 const KINDS: ShopInfo['links'][number]['kind'][] = ['tiktok', 'facebook', 'instagram', 'zalo'];
 const LABEL = { tiktok: 'TikTok', facebook: 'Facebook', instagram: 'Instagram', zalo: 'Zalo' };
@@ -33,7 +59,8 @@ export function ShopPanel({ canEdit }: { canEdit: boolean }) {
 
   return (
     <div className="panel">
-      {!canEdit && <p className="a-note warn"><Icon name="alert" size={14} />Chỉ chủ tiệm sửa được phần này.</p>}
+      <GoldBox />
+      {!canEdit && <p className="a-note warn"><Icon name="alert" size={14} />Chỉ chủ tiệm sửa được thông tin tiệm.</p>}
       <fieldset disabled={!canEdit} className="af-grid">
         <label className="af full"><span className="af-label">Tên tiệm *</span><input className="af-input" value={s.name} onChange={(e) => set({ name: e.target.value })} /></label>
         <label className="af full"><span className="af-label">Địa chỉ</span><input className="af-input" value={s.address} onChange={(e) => set({ address: e.target.value })} /></label>

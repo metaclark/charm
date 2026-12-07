@@ -46,7 +46,7 @@ export function StaffView() {
                   <tr key={l.code}>
                     <td className="code">{l.code}</td>
                     <td>{l.name}{l.qty > 1 && <span className="qty"> ×{l.qty}</span>}</td>
-                    <td className="price">{formatVnd(l.total)}</td>
+                    <td className="price">{l.unknown ? 'Liên hệ' : formatVnd(l.total)}</td>
                   </tr>
                 ))}
               </tbody>

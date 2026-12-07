@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { formatVnd } from '../catalog';
 import { Icon } from '../components/Icon';
+import { charmGoldPrice } from '../lib/pricing';
 import { db, toast, uploadImage } from './api';
+import { GroupSelect, type GroupOpt } from './GroupSelect';
 import { KINDS, type Field, type KindId, type Row } from './kinds';
+import { usePricing } from './pricing';
 
-type Props = { kind: KindId; row: Row; isNew: boolean; groups: string[]; onClose: (changed: boolean) => void };
+type Props = { kind: KindId; row: Row; isNew: boolean; groups: GroupOpt[]; onClose: (changed: boolean) => void };
 
 /** Màn sửa toàn màn hình cho 1 sản phẩm. */
 export function Editor({ kind, row, isNew, groups, onClose }: Props) {
@@ -12,6 +15,8 @@ export function Editor({ kind, row, isNew, groups, onClose }: Props) {
   const [d, setD] = useState<Row>({ ...row });
   const [busy, setBusy] = useState<string | null>(null);
   const set = (key: string, v: unknown) => setD((s) => ({ ...s, [key]: v }));
+  const pricing = usePricing((s) => s.p);
+  const defPrice = kind === 'cords' ? pricing?.cord_default_price ?? 0 : pricing?.bead_default_price ?? 0;
 
   const pick = async (f: Field, file?: File) => {
     if (!file) return;
@@ -32,8 +37,11 @@ export function Editor({ kind, row, isNew, groups, onClose }: Props) {
     }
     const out: Row = { ...d, code: String(d.code).trim().toUpperCase() };
     for (const f of k.fields) {
-      if (f.type === 'number') out[f.key] = Number(d[f.key]) || 0;
-      if (f.type === 'text' || f.type === 'group') out[f.key] = String(d[f.key] ?? '').trim();
+      const v = d[f.key];
+      if (f.type === 'number') out[f.key] = f.key === 'weight_chi' ? (v === '' || v == null ? null : Number(v) || null) : Number(v) || 0;
+      if (f.type === 'price') out[f.key] = v === '' || v == null ? null : Number(v) || 0;
+      if (f.type === 'text' || f.type === 'group') out[f.key] = String(v ?? '').trim();
+      if (f.type === 'goldcalc') delete out[f.key];
     }
     setBusy('save');
     const { error } = isNew
@@ -58,6 +66,50 @@ export function Editor({ kind, row, isNew, groups, onClose }: Props) {
   const field = (f: Field) => {
     const v = d[f.key];
     switch (f.type) {
+      case 'group':
+        return (
+          <div key={f.key} className={`af ${f.half ? '' : 'full'}`}>
+            <span className="af-label">{f.label}{f.required && ' *'}</span>
+            <GroupSelect value={v ?? ''} options={groups} onChange={(n) => set(f.key, n)} />
+          </div>
+        );
+      case 'price': {
+        const custom = v != null && v !== '';
+        return (
+          <div key={f.key} className="af full">
+            <span className="af-label">{f.label}</span>
+            <div className="price-mode">
+              <button type="button" className={!custom ? 'on' : ''} onClick={() => set(f.key, null)}>
+                Mặc định<small>{formatVnd(defPrice)}</small>
+              </button>
+              <button type="button" className={custom ? 'on' : ''} onClick={() => !custom && set(f.key, defPrice)}>
+                Giá riêng<small>{custom ? formatVnd(Number(v) || 0) : 'Tự nhập'}</small>
+              </button>
+            </div>
+            {custom && (
+              <>
+                <input className="af-input" type="number" inputMode="decimal" value={v} onChange={(e) => set(f.key, e.target.value)} />
+                <div className="af-row"><small>Giá mặc định đổi ở đầu danh sách</small><button type="button" className="link" onClick={() => set(f.key, null)}>Về mặc định</button></div>
+              </>
+            )}
+          </div>
+        );
+      }
+      case 'goldcalc': {
+        const gold = pricing?.gold_price ?? 0;
+        const price = charmGoldPrice(Number(d.weight_chi) || null, Number(d.labor) || 0, gold);
+        return (
+          <div key={f.key} className="af full gold-calc">
+            {gold ? (
+              <>
+                <span>{Number(d.weight_chi) || 0} chỉ × {formatVnd(gold)} + {formatVnd(Number(d.labor) || 0)}</span>
+                <b>{price != null ? formatVnd(price) : 'Nhập trọng lượng để tính giá'}</b>
+                <small>Giá vàng cập nhật ở tab Tiệm{pricing?.gold_updated_at ? ` · ${new Date(pricing.gold_updated_at).toLocaleDateString('vi-VN')}` : ''}</small>
+              </>
+            ) : <small className="warn">Chưa có giá vàng. Nhập giá vàng/chỉ ở tab Tiệm.</small>}
+          </div>
+        );
+      }
       case 'image':
       case 'strip':
         return (
@@ -106,7 +158,7 @@ export function Editor({ kind, row, isNew, groups, onClose }: Props) {
         return (
           <label key={f.key} className={`af ${f.half ? '' : 'full'}`}>
             <span className="af-label">{f.label}{f.required && ' *'}</span>
-            <input className="af-input" value={v ?? ''} list={f.type === 'group' ? `groups-${kind}` : undefined}
+            <input className="af-input" value={v ?? ''}
               type={f.type === 'number' ? 'number' : 'text'} step="any" inputMode={f.type === 'number' ? 'decimal' : undefined}
               readOnly={f.key === 'code' && !isNew} autoCapitalize={f.key === 'code' ? 'characters' : 'sentences'}
               onChange={(e) => set(f.key, e.target.value)} />
@@ -125,7 +177,6 @@ export function Editor({ kind, row, isNew, groups, onClose }: Props) {
         <span style={{ width: 32 }} />
       </header>
       <div className="editor-body">
-        <datalist id={`groups-${kind}`}>{groups.map((g) => <option key={g} value={g} />)}</datalist>
         <div className="af-grid">{k.fields.map(field)}</div>
         {!isNew && <button className="btn-del" onClick={remove}><Icon name="trash" size={15} />Xoá {k.noun} này</button>}
       </div>

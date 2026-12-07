@@ -125,7 +125,7 @@ export async function renderMixPng(m: Mix, title: string): Promise<Blob> {
     ctx.fillText(fit(ctx, l.code, 190), P, y + 42);
     ctx.fillStyle = '#3a2a2a';
     ctx.font = `600 28px ${FONT}`;
-    const price = formatVnd(l.total);
+    const price = l.unknown ? 'Liên hệ' : formatVnd(l.total);
     ctx.textAlign = 'right';
     ctx.fillText(price, W - P, y + 42);
     const priceW = ctx.measureText(price).width;

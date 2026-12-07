@@ -45,7 +45,7 @@ a { color: inherit; text-decoration: none; }
 .seg button { font-size: 12px; padding: 5px 12px; border-radius: 8px; }
 .seg button.on { background: var(--surface); font-weight: 600; box-shadow: 0 1px 2px #0000000f; }
 .stage-canvas { position: relative; }
-.stage-canvas.round { aspect-ratio: 300 / 262; max-height: 36dvh; margin: 0 auto; }
+.stage-canvas.round { aspect-ratio: 1; max-height: 42dvh; margin: 0 auto; }
 .stage-canvas.flat { height: 26dvh; max-height: 210px; display: flex; flex-direction: column; padding-top: 34px; }
 .flat-scroll { flex: 1; min-height: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
 .flat-scroll::-webkit-scrollbar { display: none; }
@@ -53,7 +53,7 @@ a { color: inherit; text-decoration: none; }
 .flat-track { position: relative; height: 4px; margin: 6px 30%; border-radius: 4px; background: var(--soft); }
 .flat-track span { position: absolute; top: 0; bottom: 0; border-radius: 4px; background: var(--accent); opacity: .55; }
 .bracelet { width: 100%; height: 100%; display: block; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
-.stage .bracelet { touch-action: none; overflow: visible; }
+.stage .bracelet { touch-action: none; }
 /* Dạng Ngang: trình duyệt tự cuộn ngang; chạm trúng charm thì không cuộn để kéo được */
 .stage .bracelet.flat { touch-action: pan-x; }
 /* Món trên vòng: trượt mượt khi đổi chỗ, nhấc lên khi kéo */
@@ -122,14 +122,18 @@ a { color: inherit; text-decoration: none; }
 .group { white-space: nowrap; font-size: 12px; padding: 6px 12px; border-radius: 20px; background: var(--surface); }
 .group.on { background: var(--text); color: #fff; }
 
-.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.card { min-width: 0; }
 .card { position: relative; display: flex; flex-direction: column; text-align: left; background: var(--surface); border-radius: 14px; padding: 6px 6px 8px; box-shadow: 0 1px 3px #3a2a2a0d; }
 .card:active { transform: scale(.97); }
 .card-ph { aspect-ratio: 1; border-radius: 10px; overflow: hidden; margin-bottom: 5px; }
 .card-ph { background: #fff; }
 .card-ph img { width: 100%; height: 100%; object-fit: contain; padding: 6px; }
-.card-name { font-size: 11px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.card-price { font-size: 12px; font-weight: 700; margin-top: 2px; }
+.card-name { font-size: 10px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-price { font-size: 11px; font-weight: 700; margin-top: 1px; }
+.card-sub { font-size: 9.5px; color: var(--muted); }
+.gold-line { font-size: 11px; color: var(--muted); padding: 8px 2px 0; }
+.gold-line b { color: var(--text); }
 .card.sold { opacity: .55; }
 .tag { position: absolute; top: 9px; left: 9px; font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 6px; }
 .tag.new { background: var(--accent); color: #fff; }

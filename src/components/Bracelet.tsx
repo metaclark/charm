@@ -9,8 +9,6 @@ const C = W / 2;
 // Tâm vòng hơi lệch lên để charm treo ở đáy không bị cắt
 const CY = 126;
 const R = 112;
-/** Màn mix: cắt bớt phần trống dưới vòng (charm treo được phép tràn ra ngoài khung) */
-const ROUND_H = 262;
 const DEG = 180 / Math.PI;
 const TAU = Math.PI * 2;
 const LEN = LENGTH_CM * 10;
@@ -331,7 +329,7 @@ export function BraceletSvg({ cordCode, noCord, pieces, view = 'round', selected
   const flat = view === 'flat';
 
   return (
-    <svg ref={svgRef} viewBox={flat ? `0 0 ${FLAT.w} ${FLAT.h}` : `0 0 ${W} ${interactive ? ROUND_H : W}`}
+    <svg ref={svgRef} viewBox={flat ? `0 0 ${FLAT.w} ${FLAT.h}` : `0 0 ${W} ${W}`}
       className={`bracelet ${flat ? 'flat' : ''}`} role="img" aria-label={label}
       onPointerDown={interactive ? down : undefined}
       onPointerMove={interactive ? move : undefined}

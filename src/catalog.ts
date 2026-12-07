@@ -43,7 +43,7 @@ export const mixTotal = (m: Mix) =>
 
 export const cordLabel = (c: Cord) => `${c.name} ${c.colorName.toLowerCase()} · ${c.clasp}`;
 
-export type Line = { code: string; name: string; qty: number; total: number };
+export type Line = { code: string; name: string; qty: number; total: number; unknown?: boolean };
 
 /** Danh sách món để nhân viên lấy hàng: dây trước, rồi charm/hạt gộp theo mã. */
 export function lineItems(m: Mix): Line[] {
@@ -59,7 +59,8 @@ export function lineItems(m: Mix): Line[] {
       l.qty++;
       l.total += it.price;
     } else {
-      const n = { code: it.code, name: it.name, qty: 1, total: it.price };
+      const w = 'weightChi' in it && it.weightChi ? ` · ${+it.weightChi.toFixed(3)} chỉ` : '';
+      const n = { code: it.code, name: it.name + w, qty: 1, total: it.price, unknown: 'noPrice' in it && !!it.noPrice };
       by.set(key, n);
       lines.push(n);
     }

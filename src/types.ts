@@ -23,6 +23,11 @@ export type Charm = {
   color: string;
   imageUrl?: string;
   ringImageUrl?: string;
+  /** Trọng lượng vàng (chỉ) và tiền công; giá tính theo giá vàng */
+  weightChi?: number;
+  labor?: number;
+  /** Chưa tính được giá (chưa nhập chỉ hoặc chưa có giá vàng) */
+  noPrice?: boolean;
   /** Charm treo: thả ra ngoài vòng */
   hanging?: boolean;
   isNew?: boolean;

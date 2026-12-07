@@ -6,6 +6,7 @@ import { db, useAdminToast } from './api';
 import { GroupsPanel } from './GroupsPanel';
 import { Login } from './Login';
 import { ProductList } from './ProductList';
+import { usePricing } from './pricing';
 import { ShopPanel } from './ShopPanel';
 import { StaffPanel } from './StaffPanel';
 import './admin.css';
@@ -42,6 +43,8 @@ export default function AdminApp() {
   }, [email]);
 
   useEffect(() => { sessionStorage.setItem('admin-tab', tab); }, [tab]);
+  const pricingMissing = usePricing((s) => s.missing);
+  useEffect(() => { if (role) usePricing.getState().load(); }, [role]);
 
   if (!hasSupabase) {
     return (
@@ -79,6 +82,9 @@ export default function AdminApp() {
         {TABS.map((t) => <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}>{t.label}</button>)}
       </nav>
       <main className="a-main">
+        {pricingMissing && (
+          <p className="a-note warn"><Icon name="alert" size={14} />Database chưa cập nhật: chạy file supabase/migrations/002_pricing_gold.sql trong Supabase → SQL Editor để dùng giá mặc định và giá vàng.</p>
+        )}
         {(tab === 'cords' || tab === 'charms' || tab === 'beads') && <ProductList key={tab} kind={tab} />}
         {tab === 'groups' && <GroupsPanel />}
         {tab === 'shop' && <ShopPanel canEdit={role === 'owner'} />}

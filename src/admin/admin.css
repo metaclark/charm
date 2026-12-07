@@ -95,3 +95,51 @@
 .login-msg { font-size: 13px; color: var(--danger); text-align: left; }
 .login-msg.ok { color: #3f8a5a; }
 .login-links { display: flex; gap: 16px; justify-content: center; margin-top: 10px; }
+
+/* Giá mặc định / giá vàng */
+.def-price { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: #fff; border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+.def-price > span { flex: 1; display: flex; flex-direction: column; gap: 2px; font-size: 14px; font-weight: 600; }
+.def-price small { font-size: 11px; font-weight: 400; color: var(--a-muted); }
+.def-price small.warn { color: #9a6b12; }
+.def-price b { font-size: 17px; color: var(--accent); }
+.def-price svg { color: var(--a-muted); }
+.def-price.gold { border: 1.5px solid #e9cf7a; background: #fffaf0; }
+.plist > .a-note { margin-bottom: 10px; }
+.prow-price { color: var(--text) !important; font-weight: 600; }
+.price-mode { display: flex; gap: 6px; }
+.price-mode button { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; border-radius: 12px; background: #fff; border: 1.5px solid var(--a-line); font-size: 14px; font-weight: 600; text-align: left; }
+.price-mode button small { font-size: 12px; font-weight: 400; color: var(--a-muted); }
+.price-mode button.on { border-color: var(--accent); background: var(--accent-soft); }
+.gold-calc { background: #fffaf0; border: 1px solid #f0dfa8; border-radius: 12px; padding: 10px 12px; gap: 3px; }
+.gold-calc span { font-size: 12px; color: var(--a-muted); }
+.gold-calc b { font-size: 18px; color: var(--accent); }
+.gold-calc small.warn { color: #9a6b12; font-size: 12px; }
+
+/* Chọn nhóm */
+.gsel-btn { display: flex; align-items: center; justify-content: space-between; gap: 6px; text-align: left; }
+.gsel-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gsel-btn .ph { color: var(--a-muted); }
+.gsel-sheet { max-height: 80dvh; }
+.gsel-search { background: var(--a-bg); margin-bottom: 8px; }
+.gsel-list { overflow-y: auto; display: flex; flex-direction: column; gap: 2px; min-height: 0; }
+.gsel-list button { display: flex; align-items: center; gap: 8px; padding: 12px; border-radius: 12px; text-align: left; font-size: 14px; }
+.gsel-list button b { flex: 1; font-weight: 600; }
+.gsel-list button span { font-size: 12px; color: var(--a-muted); }
+.gsel-list button.on { background: var(--accent-soft); color: var(--accent); }
+.gsel-list .gsel-new { color: var(--accent); font-weight: 700; border-top: 1px solid var(--a-line); border-radius: 0; }
+.num-form { display: flex; flex-direction: column; gap: 8px; }
+.num-form small { font-size: 12px; color: var(--a-muted); min-height: 16px; }
+
+/* Chọn hàng loạt */
+.a-chips .sel-toggle { margin-left: auto; color: var(--accent); font-weight: 600; }
+.a-chips .sel-toggle.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.sel-head { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--a-muted); padding: 0 4px 8px; }
+.ck { width: 22px; height: 22px; flex: none; border-radius: 7px; border: 1.5px solid #d6ccc9; display: grid; place-items: center; color: transparent; }
+.ck.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.prow.picked { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.plist.selecting { padding-bottom: 70px; }
+.bulk-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; z-index: 6; width: 100%; max-width: 560px; display: flex; gap: 6px; overflow-x: auto; padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); background: var(--text); scrollbar-width: none; }
+.bulk-bar::-webkit-scrollbar { display: none; }
+.bulk-bar button { flex: none; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-size: 13px; font-weight: 600; color: #fff; padding: 9px 12px; border-radius: 10px; background: #ffffff1f; }
+.bulk-bar button.danger { background: var(--danger); }
+.bulk-bar.off button { opacity: .35; pointer-events: none; }

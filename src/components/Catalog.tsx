@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { formatVnd, groupsOf } from '../catalog';
+import { formatChi } from '../lib/pricing';
 import { useCatalog } from '../data/catalogStore';
 import { useMix } from '../store';
 import type { Bead, CatalogTab, Charm } from '../types';
@@ -46,6 +47,7 @@ function CordPanel() {
 function ItemGrid({ items, kind, query }: { items: (Charm | Bead)[]; kind: 'charm' | 'bead'; query: string }) {
   const add = useMix((s) => s.add);
   const order = useCatalog((s) => s.groups[kind]);
+  const gold = useCatalog((s) => s.gold);
   const [group, setGroup] = useState('Tất cả');
   const visible = useMemo(() => items.filter((i) => !i.hidden && !i.soldOut), [items]);
   const groups = useMemo(() => {
@@ -67,6 +69,9 @@ function ItemGrid({ items, kind, query }: { items: (Charm | Bead)[]; kind: 'char
 
   return (
     <>
+      {kind === 'charm' && gold && (
+        <p className="gold-line">Giá vàng hôm nay: <b>{formatVnd(gold.price)}</b>/chỉ{gold.updatedAt ? ` · ${new Date(gold.updatedAt).toLocaleDateString('vi-VN')}` : ''}</p>
+      )}
       {!q && (
         <nav className="groups" aria-label="Nhóm">
           {groups.map((g) => (
@@ -82,7 +87,8 @@ function ItemGrid({ items, kind, query }: { items: (Charm | Bead)[]; kind: 'char
             </span>
             {i.isNew && <span className="tag new">Mới</span>}
             <span className="card-name">{i.name}</span>
-            <span className="card-price">{formatVnd(i.price)}</span>
+            <span className="card-price">{'noPrice' in i && i.noPrice ? 'Liên hệ' : formatVnd(i.price)}</span>
+            {'weightChi' in i && i.weightChi ? <span className="card-sub">{formatChi(i.weightChi)}</span> : null}
           </button>
         ))}
         {!shown.length && <p className="empty">Không có món nào{q ? ` cho “${query}”` : ''}</p>}

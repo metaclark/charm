@@ -9,6 +9,9 @@ type Ui = {
   staffIndex: number;
   preview: Preview | null;
   ask: Ask | null;
+  viewerOpen: boolean;
+  openViewer: () => void;
+  closeViewer: () => void;
   openCart: () => void;
   closeCart: () => void;
   openStaff: (i: number) => void;
@@ -24,6 +27,9 @@ export const useUi = create<Ui>()((set) => ({
   staffIndex: 0,
   preview: null,
   ask: null,
+  viewerOpen: false,
+  openViewer: () => set({ viewerOpen: true }),
+  closeViewer: () => set({ viewerOpen: false }),
   openCart: () => set({ cartOpen: true }),
   closeCart: () => set({ cartOpen: false }),
   openStaff: (staffIndex) => set({ staffOpen: true, staffIndex, cartOpen: false }),

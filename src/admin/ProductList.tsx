@@ -10,6 +10,17 @@ import { NumberSheet } from './NumberSheet';
 import { usePricing } from './pricing';
 
 type Filter = 'all' | 'on' | 'sold' | 'hidden';
+type SortId = 'shop' | 'new' | 'code' | 'name' | 'asc' | 'desc' | 'missing';
+const SORTS: { id: SortId; label: string }[] = [
+  { id: 'shop', label: 'Thứ tự tiệm' },
+  { id: 'new', label: 'Mới thêm' },
+  { id: 'code', label: 'Mã A→Z' },
+  { id: 'name', label: 'Tên A→Z' },
+  { id: 'asc', label: 'Giá / chỉ tăng' },
+  { id: 'desc', label: 'Giá / chỉ giảm' },
+  { id: 'missing', label: 'Thiếu hình / chỉ lên đầu' },
+];
+const LS = { view: 'admin-view-v1', sort: 'admin-sort-v1' };
 type Sheet = null | 'price' | 'weight' | 'labor' | 'group' | 'default';
 
 export function ProductList({ kind }: { kind: KindId }) {
@@ -23,6 +34,11 @@ export function ProductList({ kind }: { kind: KindId }) {
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [sheet, setSheet] = useState<Sheet>(null);
   const [busy, setBusy] = useState(false);
+  const [display, setDisplayRaw] = useState<'list' | 'grid'>(() => (localStorage.getItem(LS.view) as 'list' | 'grid') || 'list');
+  const [sort, setSortRaw] = useState<SortId>(() => (localStorage.getItem(LS.sort) as SortId) || 'shop');
+  const [sortOpen, setSortOpen] = useState(false);
+  const setDisplay = (v: 'list' | 'grid') => { setDisplayRaw(v); localStorage.setItem(LS.view, v); };
+  const setSort = (v: SortId) => { setSortRaw(v); localStorage.setItem(LS.sort, v); setSortOpen(false); };
 
   const load = useCallback(async () => {
     const { data, error } = await db().from(k.table).select('*').order('sort').order('code');
@@ -68,14 +84,36 @@ export function ProductList({ kind }: { kind: KindId }) {
     ? [{ id: 'all', label: 'Tất cả' }, { id: 'hidden', label: 'Đang ẩn' }]
     : [{ id: 'all', label: 'Tất cả' }, { id: 'on', label: 'Đang bán' }, { id: 'sold', label: 'Hết hàng' }, { id: 'hidden', label: 'Đang ẩn' }];
 
+  // Giá trị để sắp theo giá: charm theo giá vàng (chưa có thì theo chỉ), dây/hạt theo giá
+  const priceVal = (r: Row): number | null => {
+    if (kind === 'charms') return charmGoldPrice(r.weight_chi, r.labor, gold) ?? (r.weight_chi ? Number(r.weight_chi) : null);
+    return r.price ?? defPrice;
+  };
+  const missing = (r: Row) => Number(!r.image_url) * 2 + Number(kind === 'charms' && !r.weight_chi);
+  const cmp = (a: Row, b: Row) => {
+    switch (sort) {
+      case 'new': return String(b.created_at ?? '').localeCompare(String(a.created_at ?? ''));
+      case 'code': return String(a.code).localeCompare(String(b.code), 'vi', { numeric: true });
+      case 'name': return k.title(a).localeCompare(k.title(b), 'vi');
+      case 'asc': case 'desc': {
+        const pa = priceVal(a), pb = priceVal(b);
+        if (pa == null || pb == null) return pa == null ? (pb == null ? 0 : 1) : -1;
+        return sort === 'asc' ? pa - pb : pb - pa;
+      }
+      case 'missing': return missing(b) - missing(a);
+      default: return 0;
+    }
+  };
+
   const needle = q.trim().toLowerCase();
-  const shown = all.filter((r) => {
+  const filteredRows = all.filter((r) => {
     if (filter === 'on' && (r.sold_out || r.hidden)) return false;
     if (filter === 'sold' && !r.sold_out) return false;
     if (filter === 'hidden' && !r.hidden) return false;
     if (!needle) return true;
     return [r.code, k.title(r), r.group_name].some((s) => String(s ?? '').toLowerCase().includes(needle));
   });
+  const shown = sort === 'shop' ? filteredRows : filteredRows.map((r, i) => [r, i] as const).sort((a, b) => cmp(a[0], b[0]) || a[1] - b[1]).map((x) => x[0]);
 
   const toggle = (code: string) => setSel((s) => { const n = new Set(s); if (n.has(code)) n.delete(code); else n.add(code); return n; });
   const allShownSelected = shown.length > 0 && shown.every((r) => sel.has(r.code));
@@ -123,6 +161,29 @@ export function ProductList({ kind }: { kind: KindId }) {
         <input placeholder="Tìm theo tên, mã, nhóm…" value={q} onChange={(e) => setQ(e.target.value)} />
         {q && <button aria-label="Xoá tìm" onClick={() => setQ('')}><Icon name="x" size={15} /></button>}
       </div>
+      <div className="a-viewbar">
+        <div className="a-sort">
+          <button className={`a-sort-btn ${sort !== 'shop' ? 'on' : ''}`} onClick={() => setSortOpen(!sortOpen)}>
+            <Icon name="sort" size={14} />{SORTS.find((s) => s.id === sort)!.label}
+          </button>
+          {sortOpen && (
+            <>
+              <div className="sort-scrim" onClick={() => setSortOpen(false)} />
+              <div className="a-sort-menu">
+                {SORTS.map((s) => (
+                  <button key={s.id} className={s.id === sort ? 'on' : ''} onClick={() => setSort(s.id)}>
+                    {s.label}{s.id === sort && <Icon name="check" size={14} />}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+        <div className="a-seg view-seg">
+          <button className={display === 'list' ? 'on' : ''} aria-label="Danh sách" onClick={() => setDisplay('list')}><Icon name="list" size={16} /></button>
+          <button className={display === 'grid' ? 'on' : ''} aria-label="Lưới" onClick={() => setDisplay('grid')}><Icon name="grid" size={16} /></button>
+        </div>
+      </div>
       <div className="a-chips">
         {chips.map((c) => (
           <button key={c.id} className={filter === c.id ? 'on' : ''} onClick={() => setFilter(c.id)}>
@@ -141,7 +202,26 @@ export function ProductList({ kind }: { kind: KindId }) {
         </div>
       )}
 
-      {!rows ? <div className="a-loading"><span className="spinner" /></div> : (
+      {!rows ? <div className="a-loading"><span className="spinner" /></div> : display === 'grid' ? (
+        <div className="pgrid">
+          {shown.map((r) => (
+            <button key={r.code} className={`pcard ${r.sold_out || r.hidden ? 'dim' : ''} ${sel.has(r.code) ? 'picked' : ''}`}
+              onClick={() => (selecting ? toggle(r.code) : setEditing({ row: r, isNew: false }))}>
+              {selecting && <span className={`ck ${sel.has(r.code) ? 'on' : ''}`}><Icon name="check" size={13} /></span>}
+              <span className={`pcard-ph ${kind === 'cords' ? 'strip' : ''}`} style={!r.image_url && r.hex ? { background: r.hex } : undefined}>
+                {r.image_url ? <img src={r.image_url} alt="" loading="lazy" /> : kind !== 'cords' && <Icon name="image" size={20} />}
+              </span>
+              <span className="pcard-tag">
+                {r.sold_out ? <span className="pill red">Hết</span> : r.hidden ? <span className="pill">Ẩn</span> : r.is_new ? <span className="pill rose">Mới</span> : null}
+              </span>
+              <b>{r.code}</b>
+              <small>{k.title(r)}</small>
+              <small className="pcard-price">{kind === 'charms' ? (r.weight_chi ? formatChi(r.weight_chi) : 'Chưa có chỉ') : priceOf(r).replace(/ · .*/, '')}</small>
+            </button>
+          ))}
+          {!shown.length && <p className="a-empty">Không có {k.noun} nào</p>}
+        </div>
+      ) : (
         <div className="rows">
           {shown.map((r) => (
             <button key={r.code} className={`prow ${r.sold_out || r.hidden ? 'dim' : ''} ${sel.has(r.code) ? 'picked' : ''}`}

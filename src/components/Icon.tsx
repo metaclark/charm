@@ -2,7 +2,8 @@ export type IconName =
   | 'bag' | 'download' | 'pin' | 'search' | 'undo' | 'redo' | 'shuffle' | 'trash' | 'x'
   | 'share' | 'edit' | 'user' | 'grip'
   | 'plus' | 'back' | 'next' | 'moveL' | 'moveR' | 'logout' | 'up' | 'down' | 'image' | 'store' | 'alert' | 'check'
-  | 'tiktok' | 'instagram' | 'facebook' | 'zalo';
+  | 'tiktok' | 'instagram' | 'facebook' | 'zalo'
+  | 'list' | 'grid' | 'sort' | 'expand' | 'minus';
 
 const paths: Record<IconName, JSX.Element> = {
   bag: <><circle cx="9.5" cy="19.5" r="1.5" /><circle cx="17" cy="19.5" r="1.5" /><path d="M3 4h2.2l2.4 11.2h10.6L20.4 7.5H6.4" /></>,
@@ -30,6 +31,11 @@ const paths: Record<IconName, JSX.Element> = {
   store: <><path d="M4 9l1.5-5h13L20 9" /><path d="M4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0" /><path d="M5 11v9h14v-9M10 20v-5h4v5" /></>,
   alert: <><path d="M12 4l9 16H3z" /><path d="M12 10v4M12 17h.01" /></>,
   check: <path d="M5 12l5 5 9-10" />,
+  list: <path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" />,
+  grid: <><rect x="4" y="4" width="7" height="7" rx="2" /><rect x="13" y="4" width="7" height="7" rx="2" /><rect x="4" y="13" width="7" height="7" rx="2" /><rect x="13" y="13" width="7" height="7" rx="2" /></>,
+  sort: <path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4" />,
+  expand: <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />,
+  minus: <path d="M5 12h14" />,
   tiktok: <path d="M14 3v11a3.5 3.5 0 1 1-3.5-3.5M14 3c.5 2.5 2.3 4 5 4" />,
   instagram: <><rect x="4" y="4" width="16" height="16" rx="5" /><circle cx="12" cy="12" r="3.5" /><circle cx="17" cy="7" r=".6" /></>,
   facebook: <path d="M14 21v-8h3l.5-3.5H14V7.5c0-1 .4-1.6 1.7-1.6H17.6V3a20 20 0 0 0-2.7-.2C12.3 2.8 10.6 4.4 10.6 7v2.5H8V13h2.6v8" />,

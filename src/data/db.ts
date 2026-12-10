@@ -13,12 +13,14 @@ export type CharmRow = {
   anchor_x?: number | null; anchor_y?: number | null; anchor_rot?: number | null;
   image_url: string | null; ring_image_url: string | null;
   hanging: boolean; is_new: boolean; sold_out: boolean; hidden: boolean; sort: number;
+  created_at?: string;
 };
 
 export type BeadRow = {
   code: string; name: string; group_name: string; price: number | null; width_mm: number; height_mm: number;
   image_url: string | null; ring_image_url: string | null;
   is_new: boolean; sold_out: boolean; hidden: boolean; sort: number;
+  created_at?: string;
 };
 
 export type GroupRow = { id: number; kind: 'charm' | 'bead'; name: string; sort: number };

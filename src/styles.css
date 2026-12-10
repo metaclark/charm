@@ -239,3 +239,30 @@ a { color: inherit; text-decoration: none; }
 body.is-searching .app > .header,
 body.is-searching .app > .stage { display: none; }
 body.is-searching .sheet { margin-top: 0; padding-top: env(safe-area-inset-top); }
+
+/* Xem vòng toàn màn hình */
+.viewer { position: fixed; inset: 0; z-index: 45; background: #fbf8f6; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); animation: fade .18s ease-out; }
+.vw-top { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; }
+.vw-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: none; display: grid; place-items: center; }
+.vw-content { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; transform-origin: center; will-change: transform; padding: 12px; box-sizing: border-box; }
+.vw-content .bracelet { width: 100%; height: 100%; max-width: 100%; max-height: 100%; aspect-ratio: auto; touch-action: none; }
+.vw-zoom { position: absolute; right: 12px; bottom: 12px; display: flex; flex-direction: column; background: #fff; border-radius: 14px; box-shadow: 0 2px 10px #3a2a2a1a; overflow: hidden; }
+.vw-zoom button { width: 42px; height: 42px; display: grid; place-items: center; }
+.vw-zoom button + button { border-top: 1px solid var(--line); }
+.vw-zoom button:disabled { opacity: .35; }
+.vw-hint { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font-size: 11px; color: var(--muted); pointer-events: none; }
+.vw-list { max-height: 34dvh; overflow-y: auto; background: #fff; border-radius: 20px 20px 0 0; padding: 14px 18px calc(14px + env(safe-area-inset-bottom)); box-shadow: 0 -2px 12px #3a2a2a12; }
+.vw-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
+.vw-head b { font-size: 16px; }
+.vw-head span { font-size: 12px; color: var(--muted); }
+
+/* Sắp xếp trang khách */
+.grid-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-top: 6px; }
+.grid-head .gold-line { padding: 0 2px; }
+.sort-wrap { position: relative; flex: none; }
+.sort-pill { display: flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); white-space: nowrap; }
+.sort-pill.on { color: var(--accent); border-color: var(--accent); }
+.sort-scrim { position: fixed; inset: 0; z-index: 5; }
+.sort-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 6; min-width: 180px; background: var(--surface); border-radius: 14px; box-shadow: 0 8px 24px #3a2a2a26; padding: 6px; display: flex; flex-direction: column; }
+.sort-menu button { display: flex; justify-content: space-between; align-items: center; text-align: left; font-size: 13px; padding: 9px 10px; border-radius: 9px; }
+.sort-menu button.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }

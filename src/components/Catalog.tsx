@@ -44,11 +44,23 @@ function CordPanel() {
   );
 }
 
+type Sort = 'pop' | 'new' | 'asc' | 'desc';
+const SORTS: { id: Sort; label: string }[] = [
+  { id: 'pop', label: 'Phổ biến' },
+  { id: 'new', label: 'Mới nhất' },
+  { id: 'asc', label: 'Giá thấp → cao' },
+  { id: 'desc', label: 'Giá cao → thấp' },
+];
+const SORT_KEY = 'charm-sort-v1';
+
 function ItemGrid({ items, kind, query }: { items: (Charm | Bead)[]; kind: 'charm' | 'bead'; query: string }) {
   const add = useMix((s) => s.add);
   const order = useCatalog((s) => s.groups[kind]);
   const gold = useCatalog((s) => s.gold);
   const [group, setGroup] = useState('Tất cả');
+  const [sort, setSortRaw] = useState<Sort>(() => (localStorage.getItem(SORT_KEY) as Sort) || 'pop');
+  const [menu, setMenu] = useState(false);
+  const setSort = (s: Sort) => { setSortRaw(s); localStorage.setItem(SORT_KEY, s); setMenu(false); };
   const visible = useMemo(() => items.filter((i) => !i.hidden && !i.soldOut), [items]);
   const groups = useMemo(() => {
     const g = ['Tất cả'];
@@ -60,18 +72,55 @@ function ItemGrid({ items, kind, query }: { items: (Charm | Bead)[]; kind: 'char
   }, [visible, order]);
 
   const q = query.trim().toLowerCase();
-  const shown = visible.filter((i) => {
+  const filtered = visible.filter((i) => {
     if (q) return i.name.toLowerCase().includes(q) || i.code.toLowerCase().includes(q) || i.group.toLowerCase().includes(q);
     if (group === 'Tất cả') return true;
     if (group === 'Mới') return i.isNew;
     return i.group === group;
   });
+  // Sắp trong từng nhóm: giữ thứ tự nhóm, chỉ đổi thứ tự món bên trong
+  const gIdx = new Map(groups.map((g, n) => [g, n]));
+  const pos = new Map(visible.map((i, n) => [i.code, n]));
+  const noPrice = (i: Charm | Bead) => 'noPrice' in i && !!i.noPrice;
+  const cmp = (a: Charm | Bead, b: Charm | Bead) => {
+    if (sort === 'new') {
+      const d = (b.createdAt ?? '').localeCompare(a.createdAt ?? '');
+      if (d) return d;
+      return Number(!!b.isNew) - Number(!!a.isNew);
+    }
+    if (sort === 'asc' || sort === 'desc') {
+      if (noPrice(a) !== noPrice(b)) return noPrice(a) ? 1 : -1;
+      return sort === 'asc' ? a.price - b.price : b.price - a.price;
+    }
+    return 0;
+  };
+  const shown = sort === 'pop' ? filtered : [...filtered].sort((a, b) =>
+    (gIdx.get(a.group) ?? 999) - (gIdx.get(b.group) ?? 999) || cmp(a, b) || pos.get(a.code)! - pos.get(b.code)!);
 
   return (
     <>
-      {kind === 'charm' && gold && (
-        <p className="gold-line">Giá vàng hôm nay: <b>{formatVnd(gold.price)}</b>/chỉ{gold.updatedAt ? ` · ${new Date(gold.updatedAt).toLocaleDateString('vi-VN')}` : ''}</p>
-      )}
+      <div className="grid-head">
+        {kind === 'charm' && gold
+          ? <p className="gold-line">Giá vàng hôm nay: <b>{formatVnd(gold.price)}</b>/chỉ{gold.updatedAt ? ` · ${new Date(gold.updatedAt).toLocaleDateString('vi-VN')}` : ''}</p>
+          : <span />}
+        <div className="sort-wrap">
+          <button className={`sort-pill ${sort !== 'pop' ? 'on' : ''}`} onClick={() => setMenu(!menu)} aria-haspopup="menu" aria-expanded={menu}>
+            <Icon name="sort" size={13} />{SORTS.find((s) => s.id === sort)!.label}
+          </button>
+          {menu && (
+            <>
+              <div className="sort-scrim" onClick={() => setMenu(false)} />
+              <div className="sort-menu" role="menu">
+                {SORTS.map((s) => (
+                  <button key={s.id} role="menuitemradio" aria-checked={s.id === sort} className={s.id === sort ? 'on' : ''} onClick={() => setSort(s.id)}>
+                    {s.label}{s.id === sort && <Icon name="check" size={14} />}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      </div>
       {!q && (
         <nav className="groups" aria-label="Nhóm">
           {groups.map((g) => (

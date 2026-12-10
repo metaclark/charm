@@ -13,6 +13,7 @@ export function Stage() {
   const s = useMix();
   const items = useCart((c) => c.items);
   const confirm = useUi((u) => u.confirm);
+  const openViewer = useUi((u) => u.openViewer);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [view, setView] = useState({ l: 0, w: 1 });
   const onScroll = () => {
@@ -102,6 +103,7 @@ export function Stage() {
           <button className="tbtn" onClick={s.redo} disabled={!s.future.length} aria-label="Làm lại"><Icon name="redo" size={16} /></button>
           <button className="tbtn" onClick={clearAll} disabled={empty} aria-label="Xoá hết"><Icon name="trash" size={16} /></button>
           <button className="tbtn" onClick={() => shareMix(s)} disabled={empty} aria-label="Chia sẻ link"><Icon name="share" size={16} /></button>
+          <button className="tbtn" onClick={openViewer} disabled={empty} aria-label="Xem toàn màn hình"><Icon name="expand" size={16} /></button>
           <button className="tbtn" onClick={() => saveMixImage(s, title)} disabled={empty} aria-label="Lưu ảnh"><Icon name="download" size={16} /></button>
           <button className="add-pill" onClick={addCurrentToCart} disabled={empty}>
             <Icon name="bag" size={16} />{editIndex >= 0 ? 'Cập nhật' : 'Vào giỏ'}

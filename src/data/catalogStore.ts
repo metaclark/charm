@@ -39,7 +39,7 @@ const toCharm = (r: CharmRow, pr: PricingRow | null): Charm => {
     imageUrl: u(r.image_url), ringImageUrl: u(r.ring_image_url),
     hanging: r.hanging,
     anchor: r.anchor_x != null && r.anchor_y != null ? { x: r.anchor_x, y: r.anchor_y, rot: r.anchor_rot ?? 0 } : undefined,
-    isNew: r.is_new, soldOut: r.sold_out, hidden: r.hidden,
+    isNew: r.is_new, soldOut: r.sold_out, hidden: r.hidden, createdAt: r.created_at,
   };
 };
 
@@ -47,7 +47,7 @@ const toBead = (r: BeadRow, pr: PricingRow | null): Bead => ({
   code: r.code, name: r.name, group: r.group_name, price: r.price ?? pr?.bead_default_price ?? 0,
   widthMm: r.width_mm, heightMm: r.height_mm,
   color: '#cfd8e3', imageUrl: u(r.image_url), ringImageUrl: u(r.ring_image_url),
-  isNew: r.is_new, soldOut: r.sold_out, hidden: r.hidden,
+  isNew: r.is_new, soldOut: r.sold_out, hidden: r.hidden, createdAt: r.created_at,
 });
 
 async function fetchRemote(): Promise<Data> {

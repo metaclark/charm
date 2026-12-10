@@ -35,6 +35,8 @@ export type Charm = {
   hanging?: boolean;
   /** Điểm gắn đã chỉnh; không có thì dùng mặc định */
   anchor?: Anchor;
+  /** Ngày thêm (ISO) */
+  createdAt?: string;
   isNew?: boolean;
   soldOut?: boolean;
   hidden?: boolean;
@@ -50,6 +52,7 @@ export type Bead = {
   color: string;
   imageUrl?: string;
   ringImageUrl?: string;
+  createdAt?: string;
   isNew?: boolean;
   soldOut?: boolean;
   hidden?: boolean;

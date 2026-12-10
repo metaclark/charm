@@ -162,3 +162,28 @@
 .bulk-bar button { flex: none; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-size: 13px; font-weight: 600; color: #fff; padding: 9px 12px; border-radius: 10px; background: #ffffff1f; }
 .bulk-bar button.danger { background: var(--danger); }
 .bulk-bar.off button { opacity: .35; pointer-events: none; }
+
+/* Sắp xếp + dạng lưới */
+.a-viewbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-top: 8px; }
+.a-sort { position: relative; }
+.a-sort-btn { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; padding: 7px 11px; border-radius: 10px; background: #fff; border: 1px solid var(--a-line); }
+.a-sort-btn.on { color: var(--accent); border-color: var(--accent); }
+.sort-scrim { position: fixed; inset: 0; z-index: 5; }
+.a-sort-menu { position: absolute; left: 0; top: calc(100% + 6px); z-index: 6; min-width: 210px; background: #fff; border-radius: 14px; box-shadow: 0 8px 24px #3a2a2a26; padding: 6px; display: flex; flex-direction: column; }
+.a-sort-menu button { display: flex; justify-content: space-between; align-items: center; text-align: left; font-size: 13px; padding: 9px 10px; border-radius: 9px; }
+.a-sort-menu button.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.view-seg button { padding: 6px 10px; display: grid; place-items: center; }
+.pgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.pcard { position: relative; display: flex; flex-direction: column; gap: 2px; text-align: left; background: #fff; border-radius: 14px; padding: 7px 7px 9px; min-width: 0; }
+.pcard:active { background: #faf7f6; }
+.pcard.dim .pcard-ph, .pcard.dim b { opacity: .5; }
+.pcard.picked { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.pcard .ck { position: absolute; top: 10px; right: 10px; z-index: 1; background: #fff; }
+.pcard-ph { aspect-ratio: 1; border-radius: 10px; background: var(--a-bg); overflow: hidden; display: grid; place-items: center; color: #cbbfbb; margin-bottom: 4px; }
+.pcard-ph img { width: 100%; height: 100%; object-fit: contain; padding: 5px; }
+.pcard-ph.strip img { object-fit: cover; padding: 0; height: 30%; }
+.pcard-tag { position: absolute; top: 10px; left: 10px; }
+.pcard b { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pcard small { font-size: 11px; color: var(--a-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pcard .pcard-price { color: var(--text); font-weight: 600; }
+.pgrid .a-empty { grid-column: 1 / -1; }

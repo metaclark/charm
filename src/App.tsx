@@ -8,6 +8,7 @@ import { Icon } from './components/Icon';
 import { ImagePreview } from './components/ImagePreview';
 import { Stage } from './components/Stage';
 import { StaffView } from './components/StaffView';
+import { Viewer } from './components/Viewer';
 import { useCatalog } from './data/catalogStore';
 import { useMix } from './store';
 
@@ -83,6 +84,7 @@ export default function App() {
       <Catalog />
       <CartSheet />
       <StaffView />
+      <Viewer />
       <ImagePreview />
       <ConfirmDialog />
       {mix.toast && <div className="toast" role="status">{mix.toast}</div>}

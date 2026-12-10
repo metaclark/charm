@@ -279,3 +279,5 @@ body.is-searching .sheet { margin-top: 0; padding-top: env(safe-area-inset-top);
 .stage-canvas.flat { padding-top: 46px; }
 .stage-canvas.flat .stage-total { flex-direction: column; gap: 0; align-items: center; padding-top: 4px; }
 .stage-canvas.flat .stage-total b { font-size: 17px; line-height: 1.2; }
+.chip.icon { padding: 0; width: 32px; height: 32px; justify-content: center; }
+.chip.icon:disabled { opacity: .4; }

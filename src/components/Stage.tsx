@@ -63,15 +63,13 @@ export function Stage() {
           <span className="box"><Icon name="check" size={12} /></span>Có dây
         </label>
         <button className="chip push" onClick={s.randomize}><Icon name="shuffle" size={14} />Random</button>
+        <button className="chip icon" onClick={openViewer} disabled={empty} aria-label="Xem toàn màn hình"><Icon name="expand" size={14} /></button>
       </div>
 
       <div className="canvas-wrap">
       <div className="canvas-btns left">
         <button onClick={s.undo} disabled={!s.past.length} aria-label="Hoàn tác"><Icon name="undo" size={15} /></button>
         <button onClick={s.redo} disabled={!s.future.length} aria-label="Làm lại"><Icon name="redo" size={15} /></button>
-      </div>
-      <div className="canvas-btns right">
-        <button onClick={openViewer} disabled={empty} aria-label="Xem toàn màn hình"><Icon name="expand" size={15} /></button>
       </div>
       <div className={`stage-canvas ${s.view}`}>
         {s.view === 'flat'

@@ -41,8 +41,16 @@
 .st-row.note span { font-size: 12px; line-height: 1.4; min-width: 0; flex: 1; }
 .st-val { min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--text); }
 .st-dot { flex: none; border-radius: 50%; border: 1.5px solid var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); max-width: 44px; }
-.st-light { display: flex; flex-direction: column; gap: 4px; }
-.st-light .link { align-self: flex-end; }
+.st-light { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.st-panel:has(.st-light) { max-height: 36dvh; overflow-y: auto; align-items: stretch; }
+.st-light .st-row { padding: 2px 0; }
+.st-acts { display: flex; justify-content: space-between; }
+.studio .link, .anc-sheet .link { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; color: var(--accent); padding: 4px 0; background: none; border: 0; }
+.st-note { font-size: 12px; color: #9a6b12; }
+.st-chips { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 6px; scrollbar-width: none; }
+.st-chips button { flex: none; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 64px; max-width: 96px; padding: 5px 6px; border-radius: 10px; border: 1.5px solid #e6e1df; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-chips button.on { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.st-chips i { width: 42px; height: 16px; border-radius: 5px; }
 .st-stage.off { display: none; }
 .anc { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
 .studio .anc { margin: 0 12px; }

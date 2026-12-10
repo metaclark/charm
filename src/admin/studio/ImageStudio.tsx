@@ -4,6 +4,8 @@ import * as op from './imageOps';
 import { removeBackground } from './removeBg';
 import { AnchorEditor } from './AnchorEditor';
 import type { Anchor } from '../../types';
+import { applyTone, DEFAULT_TONE, type ToneParams } from './goldTone';
+import { gradientCss, useTones } from '../tone';
 import './studio.css';
 
 type Tool = 'erase' | 'keep' | 'rotate' | 'crop' | 'light' | 'anchor';
@@ -33,7 +35,7 @@ const TOOLS: { id: Tool; label: string; icon: JSX.Element }[] = [
   { id: 'keep', label: 'Giữ lại', icon: <path d="M4 20c3 0 5-1.5 5-4l9.5-9.5a2.1 2.1 0 0 0-3-3L6 13c-2.5 0-4 2-2 7z" /> },
   { id: 'rotate', label: 'Xoay', icon: <><path d="M4 12a8 8 0 1 0 2.4-5.7" /><path d="M4 4v4.5h4.5" /></> },
   { id: 'crop', label: 'Cắt', icon: <path d="M7 3v14h14M3 7h14v14" /> },
-  { id: 'light', label: 'Màu', icon: <><circle cx="12" cy="12" r="4" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4" /></> },
+  { id: 'light', label: 'Mẫu màu', icon: <><circle cx="12" cy="12" r="4" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4" /></> },
   { id: 'anchor', label: 'Điểm gắn', icon: <><path d="M2 8h20" /><circle cx="12" cy="8" r="2.5" /><path d="M12 10.5V14M8 17a4 4 0 0 0 8 0" /></> },
 ];
 
@@ -60,6 +62,27 @@ export function ImageStudio({ source, anchor, onCancel, onSave }: Props) {
   const [undoN, setUndoN] = useState(0);
   const [saving, setSaving] = useState(false);
   const [area, setArea] = useState({ w: 0, h: 0 });
+
+  // Mẫu màu vàng: undefined = chưa chọn (sẽ lấy mẫu mặc định), null = Gốc
+  const tones = useTones();
+  const [toneId, setToneId] = useState<number | null | undefined>(undefined);
+  const [tp, setTp] = useState<ToneParams>(DEFAULT_TONE);
+  const tpl = tones.list.find((t) => t.id === toneId);
+  useEffect(() => { if (!tones.loaded) tones.load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (toneId !== undefined || !tones.loaded) return;
+    const d = tones.list.find((t) => t.is_default);
+    if (d) { setToneId(d.id); setTp(d.params); } else setToneId(null);
+  }, [tones.loaded, tones.list, toneId]);
+  const toneOf = (b: HTMLCanvasElement, m: HTMLCanvasElement) =>
+    tpl ? applyTone(b, m, { stops: tpl.stops }, tp) : op.adjust(b, gain, warmth);
+  const saveAsNew = async () => {
+    if (!tpl) return;
+    const name = prompt('Tên mẫu mới', `${tpl.name} (chỉnh)`)?.trim();
+    if (!name) return;
+    const r = await tones.add({ name, stops: tpl.stops, params: tp, is_default: false });
+    if (r) setToneId(r.id);
+  };
 
   // 1. Tải hình + xoá nền
   useEffect(() => {
@@ -120,10 +143,11 @@ export function ImageStudio({ source, anchor, onCancel, onSave }: Props) {
 
   useEffect(() => {
     const s = S.current;
-    if (!s.base) return;
-    s.adj = op.adjust(s.base, gain, warmth);
-    draw();
-  }, [ver, gain, warmth, draw]);
+    if (!s.base || !s.mask) return;
+    // Mẫu màu nặng hơn: đợi kéo thanh xong một chút mới tính lại
+    const id = setTimeout(() => { s.adj = toneOf(s.base!, s.mask!); draw(); }, tpl ? 120 : 0);
+    return () => clearTimeout(id);
+  }, [ver, gain, warmth, tpl, tp, draw]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const snapshot = () => {
     const s = S.current;
@@ -136,6 +160,7 @@ export function ImageStudio({ source, anchor, onCancel, onSave }: Props) {
     if (!p) return;
     S.current.base = p.base;
     S.current.mask = p.mask;
+    S.current.adj = null;
     setAngle(0);
     setCrop(null);
     setUndoN(history.current.length);
@@ -163,7 +188,7 @@ export function ImageStudio({ source, anchor, onCancel, onSave }: Props) {
     }
     setCrop(null);
     if (changed) {
-      s.adj = op.adjust(s.base, gain, warmth);
+      s.adj = null;
       setVer((v) => v + 1);
     }
     return changed;
@@ -178,7 +203,7 @@ export function ImageStudio({ source, anchor, onCancel, onSave }: Props) {
       // Điểm gắn tính trên hình cuối (đã cắt sát) nên xuất thử để chỉnh
       const s = S.current;
       try {
-        const out = op.exportImage(op.composeInto(null, op.adjust(s.base!, gain, warmth), s.mask!), 0, null, 640);
+        const out = op.exportImage(op.composeInto(null, toneOf(s.base!, s.mask!), s.mask!), 0, null, 640);
         setPreview(out.toDataURL('image/png'));
       } catch (e) { setErr((e as Error).message); }
     }
@@ -202,6 +227,7 @@ export function ImageStudio({ source, anchor, onCancel, onSave }: Props) {
     snapshot();
     s.base = op.rotate90(s.base!, dir);
     s.mask = op.rotate90(s.mask!, dir);
+    s.adj = null;
     setVer((v) => v + 1);
   };
 
@@ -274,7 +300,7 @@ export function ImageStudio({ source, anchor, onCancel, onSave }: Props) {
     setSaving(true);
     try {
       bake();
-      const adj = op.adjust(s.base, gain, warmth);
+      const adj = toneOf(s.base, s.mask);
       const out = op.exportImage(op.composeInto(null, adj, s.mask), 0, null, 640);
       let blob = await op.toBlob(out, 'image/webp', 0.92);
       if (blob.type !== 'image/webp') blob = await op.toBlob(out, 'image/png');
@@ -371,17 +397,54 @@ export function ImageStudio({ source, anchor, onCancel, onSave }: Props) {
           </div>
         ) : (
           <div className="st-light">
-            <label className="st-row">
-              <span>Độ sáng</span>
-              <input type="range" min={0.7} max={1.5} step={0.01} value={gain} onChange={(e) => setGain(+e.target.value)} />
-              <span className="st-val">{Math.round((gain - 1) * 100)}</span>
-            </label>
-            <label className="st-row">
-              <span>Độ ấm</span>
-              <input type="range" min={-30} max={30} step={1} value={warmth} onChange={(e) => setWarmth(+e.target.value)} />
-              <span className="st-val">{warmth}</span>
-            </label>
-            <button className="link" onClick={() => { setGain(S.current.autoGain); setWarmth(0); }}>Về tự động</button>
+            {tones.missing ? <small className="st-note">Chưa có bảng mẫu màu (chạy migration 004).</small> : (
+              <div className="st-chips">
+                <button className={!tpl ? 'on' : ''} onClick={() => setToneId(null)}>
+                  <i style={{ background: 'linear-gradient(90deg,#6b6250,#d8cdb0)' }} />Gốc
+                </button>
+                {tones.list.map((t) => (
+                  <button key={t.id} className={tpl?.id === t.id ? 'on' : ''} onClick={() => { setToneId(t.id); setTp(t.params); }}>
+                    <i style={{ background: gradientCss(t.stops) }} />{t.name}
+                  </button>
+                ))}
+              </div>
+            )}
+            {tpl ? (
+              <>
+                {([
+                  ['Độ mạnh', 'strength', 0, 1, 0.01, (v: number) => Math.round(v * 100)],
+                  ['Nâng vùng tối', 'lift', 0, 1, 0.01, (v: number) => Math.round(v * 100)],
+                  ['Tương phản', 'contrast', 0, 1, 0.01, (v: number) => Math.round(v * 100)],
+                  ['Khối nổi', 'depth', 0, 1, 0.01, (v: number) => Math.round(v * 100)],
+                  ['Độ sáng', 'gain', 0.7, 1.4, 0.01, (v: number) => Math.round((v - 1) * 100)],
+                  ['Độ nét', 'sharpen', 0, 1, 0.01, (v: number) => Math.round(v * 100)],
+                ] as const).map(([label, key, min, max, step, fmt]) => (
+                  <label key={key} className="st-row">
+                    <span>{label}</span>
+                    <input type="range" min={min} max={max} step={step} value={tp[key] ?? 0} onChange={(e) => setTp({ ...tp, [key]: +e.target.value })} />
+                    <span className="st-val">{fmt(tp[key] ?? 0)}</span>
+                  </label>
+                ))}
+                <div className="st-acts">
+                  <button className="link" onClick={() => setTp(tpl.params)}>Về mẫu</button>
+                  <button className="link" onClick={saveAsNew}>Lưu thành mẫu mới</button>
+                </div>
+              </>
+            ) : (
+              <>
+                <label className="st-row">
+                  <span>Độ sáng</span>
+                  <input type="range" min={0.7} max={1.5} step={0.01} value={gain} onChange={(e) => setGain(+e.target.value)} />
+                  <span className="st-val">{Math.round((gain - 1) * 100)}</span>
+                </label>
+                <label className="st-row">
+                  <span>Độ ấm</span>
+                  <input type="range" min={-30} max={30} step={1} value={warmth} onChange={(e) => setWarmth(+e.target.value)} />
+                  <span className="st-val">{warmth}</span>
+                </label>
+                <div className="st-acts"><button className="link" onClick={() => { setGain(S.current.autoGain); setWarmth(0); }}>Về tự động</button></div>
+              </>
+            )}
           </div>
         )}
       </div>

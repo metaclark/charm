@@ -6,6 +6,7 @@ import { formatVnd } from '../catalog';
 import { db, toast } from './api';
 import { NumberSheet } from './NumberSheet';
 import { usePricing } from './pricing';
+import { ToneManager } from './ToneManager';
 
 /** Giá vàng/chỉ: nhân viên cập nhật hằng ngày, giá charm tính theo giá này. */
 function GoldBox() {
@@ -60,6 +61,7 @@ export function ShopPanel({ canEdit }: { canEdit: boolean }) {
   return (
     <div className="panel">
       <GoldBox />
+      <ToneManager />
       {!canEdit && <p className="a-note warn"><Icon name="alert" size={14} />Chỉ chủ tiệm sửa được thông tin tiệm.</p>}
       <fieldset disabled={!canEdit} className="af-grid">
         <label className="af full"><span className="af-label">Tên tiệm *</span><input className="af-input" value={s.name} onChange={(e) => set({ name: e.target.value })} /></label>

@@ -65,6 +65,14 @@ export function Stage() {
         <button className="chip push" onClick={s.randomize}><Icon name="shuffle" size={14} />Random</button>
       </div>
 
+      <div className="canvas-wrap">
+      <div className="canvas-btns left">
+        <button onClick={s.undo} disabled={!s.past.length} aria-label="Hoàn tác"><Icon name="undo" size={15} /></button>
+        <button onClick={s.redo} disabled={!s.future.length} aria-label="Làm lại"><Icon name="redo" size={15} /></button>
+      </div>
+      <div className="canvas-btns right">
+        <button onClick={openViewer} disabled={empty} aria-label="Xem toàn màn hình"><Icon name="expand" size={15} /></button>
+      </div>
       <div className={`stage-canvas ${s.view}`}>
         {s.view === 'flat'
           ? <>
@@ -77,6 +85,7 @@ export function Stage() {
           <b>{formatVnd(mixTotal(s))}</b>
           {empty && <small className="stage-empty">Chạm charm bên dưới để thêm vào vòng</small>}
         </div>
+      </div>
       </div>
 
       {selItem ? (
@@ -99,12 +108,9 @@ export function Stage() {
         </div>
       ) : (
         <div className="tools">
-          <button className="tbtn" onClick={s.undo} disabled={!s.past.length} aria-label="Hoàn tác"><Icon name="undo" size={16} /></button>
-          <button className="tbtn" onClick={s.redo} disabled={!s.future.length} aria-label="Làm lại"><Icon name="redo" size={16} /></button>
           <button className="tbtn" onClick={clearAll} disabled={empty} aria-label="Xoá hết"><Icon name="trash" size={16} /></button>
-          <button className="tbtn" onClick={() => shareMix(s)} disabled={empty} aria-label="Chia sẻ link"><Icon name="share" size={16} /></button>
-          <button className="tbtn" onClick={openViewer} disabled={empty} aria-label="Xem toàn màn hình"><Icon name="expand" size={16} /></button>
           <button className="tbtn" onClick={() => saveMixImage(s, title)} disabled={empty} aria-label="Lưu ảnh"><Icon name="download" size={16} /></button>
+          <button className="tbtn" onClick={() => shareMix(s)} disabled={empty} aria-label="Chia sẻ link"><Icon name="share" size={16} /></button>
           <button className="add-pill" onClick={addCurrentToCart} disabled={empty}>
             <Icon name="bag" size={16} />{editIndex >= 0 ? 'Cập nhật' : 'Vào giỏ'}
           </button>

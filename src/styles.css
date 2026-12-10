@@ -266,3 +266,16 @@ body.is-searching .sheet { margin-top: 0; padding-top: env(safe-area-inset-top);
 .sort-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 6; min-width: 180px; background: var(--surface); border-radius: 14px; box-shadow: 0 8px 24px #3a2a2a26; padding: 6px; display: flex; flex-direction: column; }
 .sort-menu button { display: flex; justify-content: space-between; align-items: center; text-align: left; font-size: 13px; padding: 9px 10px; border-radius: 9px; }
 .sort-menu button.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+
+/* Nút nhỏ trên khung vòng */
+.canvas-btns { position: absolute; top: 4px; z-index: 2; display: flex; background: var(--soft); border-radius: 12px; overflow: hidden; }
+.canvas-btns.left { left: 0; }
+.canvas-btns.right { right: 0; }
+.canvas-btns button { width: 34px; height: 32px; display: grid; place-items: center; color: var(--text); }
+.canvas-btns button:disabled { opacity: .35; }
+.canvas-btns button:active:not(:disabled) { background: #0000000d; }
+.tools .add-pill { flex: 1; }
+.canvas-wrap { position: relative; }
+.stage-canvas.flat { padding-top: 46px; }
+.stage-canvas.flat .stage-total { flex-direction: column; gap: 0; align-items: center; padding-top: 4px; }
+.stage-canvas.flat .stage-total b { font-size: 17px; line-height: 1.2; }

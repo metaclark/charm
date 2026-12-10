@@ -7,3 +7,6 @@ dist
 *.tsbuildinfo
 # Hình tạm của PunPun, không commit / deploy
 public/punpun/
+
+# Hình thử, không commit
+tmp/

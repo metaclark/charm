@@ -56,6 +56,9 @@
 .af-image-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; color: var(--a-muted); }
 .af-image-busy { position: absolute; inset: 0; display: grid; place-items: center; background: #ffffffb3; }
 .af-row { display: flex; justify-content: space-between; gap: 8px; }
+.af-acts { display: flex; gap: 14px; margin-left: auto; }
+.af .af-tip { background: #fdf6e8; color: #8a6a2a; padding: 8px 10px; border-radius: 10px; line-height: 1.4; }
+.af-image img { background-color: #fff; background-image: linear-gradient(45deg, #f1edeb 25%, transparent 25%, transparent 75%, #f1edeb 75%), linear-gradient(45deg, #f1edeb 25%, transparent 25%, transparent 75%, #f1edeb 75%); background-size: 14px 14px; background-position: 0 0, 7px 7px; border-radius: 10px; }
 .af-toggle { flex-direction: row; justify-content: space-between; align-items: center; background: #fff; border-radius: 12px; padding: 11px 12px; }
 .af-toggle span { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
 .af-toggle b { font-weight: 600; }

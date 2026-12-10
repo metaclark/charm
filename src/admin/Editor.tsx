@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { formatVnd } from '../catalog';
 import { Icon } from '../components/Icon';
 import { charmGoldPrice } from '../lib/pricing';
-import { db, toast, uploadImage } from './api';
+import { db, fetchOriginal, toast, uploadImage, uploadProcessed } from './api';
+import { ImageStudio } from './studio/ImageStudio';
 import { GroupSelect, type GroupOpt } from './GroupSelect';
 import { KINDS, type Field, type KindId, type Row } from './kinds';
 import { usePricing } from './pricing';
@@ -18,8 +19,25 @@ export function Editor({ kind, row, isNew, groups, onClose }: Props) {
   const pricing = usePricing((s) => s.p);
   const defPrice = kind === 'cords' ? pricing?.cord_default_price ?? 0 : pricing?.bead_default_price ?? 0;
 
+  const [studio, setStudio] = useState<{ key: string; blob: Blob } | null>(null);
+
+  const reprocess = async (f: Field) => {
+    const url = d[f.key];
+    if (!url) return;
+    setBusy(f.key);
+    try {
+      setStudio({ key: f.key, blob: await fetchOriginal(url) });
+    } catch (e) {
+      toast((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const pick = async (f: Field, file?: File) => {
     if (!file) return;
+    // Hình charm/hạt: mở màn xử lý (xoá nền, cắt, chỉnh màu)
+    if (f.type === 'image') return setStudio({ key: f.key, blob: file });
     setBusy(f.key);
     try {
       set(f.key, await uploadImage(file, `${k.table}-${d.code || 'moi'}`));
@@ -120,9 +138,15 @@ export function Editor({ kind, row, isNew, groups, onClose }: Props) {
               {busy === f.key && <span className="af-image-busy"><span className="spinner" /></span>}
               <input type="file" accept="image/*" hidden onChange={(e) => { pick(f, e.target.files?.[0]); e.target.value = ''; }} />
             </label>
+            {f.type === 'image' && !v && (
+              <small className="af-tip">Mẹo: đặt charm trên giấy trơn một màu (trắng hoặc đen), chụp gần cửa sổ, tránh đèn rọi thẳng để ít bóng. App sẽ tự xoá nền và cắt sát.</small>
+            )}
             <div className="af-row">
               {f.hint && <small>{f.hint}</small>}
-              {v && <button className="link danger" onClick={() => set(f.key, null)}>Bỏ hình</button>}
+              <span className="af-acts">
+                {v && f.type === 'image' && <button className="link" onClick={() => reprocess(f)}>Xử lý lại</button>}
+                {v && <button className="link danger" onClick={() => set(f.key, null)}>Bỏ hình</button>}
+              </span>
             </div>
           </div>
         );
@@ -185,6 +209,18 @@ export function Editor({ kind, row, isNew, groups, onClose }: Props) {
           {busy === 'save' ? <span className="spinner sm" /> : <Icon name="check" size={17} />}Lưu
         </button>
       </div>
+      {studio && (
+        <ImageStudio
+          source={studio.blob}
+          onCancel={() => setStudio(null)}
+          onSave={async (out, original) => {
+            const url = await uploadProcessed(out, original, `${k.table}-${d.code || 'moi'}`);
+            set(studio.key, url);
+            setStudio(null);
+            toast('Đã xử lý hình. Nhớ bấm Lưu sản phẩm.');
+          }}
+        />
+      )}
     </div>
   );
 }

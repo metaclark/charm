@@ -10,6 +10,7 @@ export type CordRow = {
 export type CharmRow = {
   code: string; name: string; group_name: string; price: number; width_mm: number;
   weight_chi?: number | null; labor?: number | null;
+  anchor_x?: number | null; anchor_y?: number | null; anchor_rot?: number | null;
   image_url: string | null; ring_image_url: string | null;
   hanging: boolean; is_new: boolean; sold_out: boolean; hidden: boolean; sort: number;
 };

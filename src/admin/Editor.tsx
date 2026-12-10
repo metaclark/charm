@@ -4,6 +4,8 @@ import { Icon } from '../components/Icon';
 import { charmGoldPrice } from '../lib/pricing';
 import { db, fetchOriginal, toast, uploadImage, uploadProcessed } from './api';
 import { ImageStudio } from './studio/ImageStudio';
+import { AnchorEditor } from './studio/AnchorEditor';
+import type { Anchor } from '../types';
 import { GroupSelect, type GroupOpt } from './GroupSelect';
 import { KINDS, type Field, type KindId, type Row } from './kinds';
 import { usePricing } from './pricing';
@@ -20,6 +22,12 @@ export function Editor({ kind, row, isNew, groups, onClose }: Props) {
   const defPrice = kind === 'cords' ? pricing?.cord_default_price ?? 0 : pricing?.bead_default_price ?? 0;
 
   const [studio, setStudio] = useState<{ key: string; blob: Blob } | null>(null);
+  const [anchorOpen, setAnchorOpen] = useState(false);
+  // Điểm gắn áp cho hình hiện trên vòng: hình trên vòng nếu có, không thì hình chính
+  const anchorKey = kind !== 'charms' ? null : d.ring_image_url ? 'ring_image_url' : 'image_url';
+  const curAnchor: Anchor | undefined = d.anchor_x != null && d.anchor_y != null
+    ? { x: Number(d.anchor_x), y: Number(d.anchor_y), rot: Number(d.anchor_rot) || 0 } : undefined;
+  const setAnchor = (a?: Anchor) => setD((s) => ({ ...s, anchor_x: a?.x ?? null, anchor_y: a?.y ?? null, anchor_rot: a?.rot ?? null }));
 
   const reprocess = async (f: Field) => {
     const url = d[f.key];
@@ -61,12 +69,19 @@ export function Editor({ kind, row, isNew, groups, onClose }: Props) {
       if (f.type === 'text' || f.type === 'group') out[f.key] = String(v ?? '').trim();
       if (f.type === 'goldcalc') delete out[f.key];
     }
+    // Chưa chạy migration 003 và chưa chỉnh điểm gắn: không gửi các cột này
+    if (kind === 'charms' && !('anchor_x' in row) && out.anchor_x == null) {
+      delete out.anchor_x; delete out.anchor_y; delete out.anchor_rot;
+    }
     setBusy('save');
     const { error } = isNew
       ? await db().from(k.table).insert(out)
       : await db().from(k.table).update(out).eq('code', row.code);
     setBusy(null);
-    if (error) return toast(error.code === '23505' ? `Mã ${out.code} đã có, chọn mã khác` : error.message);
+    if (error) {
+      if (/anchor_/.test(error.message)) return toast('Chưa có cột điểm gắn: chạy supabase/migrations/003_anchor.sql');
+      return toast(error.code === '23505' ? `Mã ${out.code} đã có, chọn mã khác` : error.message);
+    }
     toast(isNew ? `Đã thêm ${out.code}` : `Đã lưu ${out.code}`);
     onClose(true);
   };
@@ -144,6 +159,7 @@ export function Editor({ kind, row, isNew, groups, onClose }: Props) {
             <div className="af-row">
               {f.hint && <small>{f.hint}</small>}
               <span className="af-acts">
+                {v && f.key === anchorKey && <button className="link" onClick={() => setAnchorOpen(true)}>Điểm gắn{curAnchor ? ' ✓' : ''}</button>}
                 {v && f.type === 'image' && <button className="link" onClick={() => reprocess(f)}>Xử lý lại</button>}
                 {v && <button className="link danger" onClick={() => set(f.key, null)}>Bỏ hình</button>}
               </span>
@@ -209,18 +225,41 @@ export function Editor({ kind, row, isNew, groups, onClose }: Props) {
           {busy === 'save' ? <span className="spinner sm" /> : <Icon name="check" size={17} />}Lưu
         </button>
       </div>
+      {anchorOpen && anchorKey && d[anchorKey] && (
+        <AnchorSheet src={d[anchorKey]} hanging={!!d.hanging} value={curAnchor}
+          onClose={(a) => { if (a !== undefined) setAnchor(a ?? undefined); setAnchorOpen(false); }} />
+      )}
       {studio && (
         <ImageStudio
           source={studio.blob}
+          anchor={studio.key === anchorKey || (kind === 'charms' && studio.key === 'ring_image_url')
+            ? { hanging: !!d.hanging, value: curAnchor } : undefined}
           onCancel={() => setStudio(null)}
-          onSave={async (out, original) => {
+          onSave={async (out, original, anc) => {
             const url = await uploadProcessed(out, original, `${k.table}-${d.code || 'moi'}`);
             set(studio.key, url);
+            // Hình mới trên vòng: điểm gắn theo hình mới (không chỉnh = mặc định)
+            if (studio.key === 'ring_image_url' || (studio.key === 'image_url' && kind === 'charms' && !d.ring_image_url)) setAnchor(anc);
             setStudio(null);
             toast('Đã xử lý hình. Nhớ bấm Lưu sản phẩm.');
           }}
         />
       )}
+    </div>
+  );
+}
+
+/** Màn chỉnh điểm gắn riêng (không cần xử lý lại hình). a: undefined = huỷ, null = về mặc định. */
+function AnchorSheet({ src, hanging, value, onClose }: { src: string; hanging: boolean; value?: Anchor; onClose: (a?: Anchor | null) => void }) {
+  const [a, setA] = useState<Anchor | undefined>(value);
+  return (
+    <div className="anc-sheet">
+      <header className="st-top">
+        <button className="st-btn ghost" onClick={() => onClose(undefined)}>Huỷ</button>
+        <b>Điểm gắn</b>
+        <button className="st-btn pri" onClick={() => onClose(a ?? null)}><Icon name="check" size={16} />Xong</button>
+      </header>
+      <AnchorEditor src={src} hanging={hanging} value={a} onChange={setA} />
     </div>
   );
 }

@@ -2,14 +2,18 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { Icon } from '../../components/Icon';
 import * as op from './imageOps';
 import { removeBackground } from './removeBg';
+import { AnchorEditor } from './AnchorEditor';
+import type { Anchor } from '../../types';
 import './studio.css';
 
-type Tool = 'erase' | 'keep' | 'rotate' | 'crop' | 'light';
+type Tool = 'erase' | 'keep' | 'rotate' | 'crop' | 'light' | 'anchor';
 type Props = {
   source: Blob;
+  /** Có = charm: hiện công cụ Điểm gắn */
+  anchor?: { hanging: boolean; value?: Anchor };
   onCancel: () => void;
   /** out: hình đã xử lý (webp/png trong suốt); original: ảnh gốc thu nhỏ để xử lý lại sau. */
-  onSave: (out: Blob, original: Blob) => Promise<void>;
+  onSave: (out: Blob, original: Blob, anchor?: Anchor) => Promise<void>;
 };
 type Snap = { base: HTMLCanvasElement; mask: HTMLCanvasElement };
 
@@ -30,9 +34,12 @@ const TOOLS: { id: Tool; label: string; icon: JSX.Element }[] = [
   { id: 'rotate', label: 'Xoay', icon: <><path d="M4 12a8 8 0 1 0 2.4-5.7" /><path d="M4 4v4.5h4.5" /></> },
   { id: 'crop', label: 'Cắt', icon: <path d="M7 3v14h14M3 7h14v14" /> },
   { id: 'light', label: 'Màu', icon: <><circle cx="12" cy="12" r="4" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4" /></> },
+  { id: 'anchor', label: 'Điểm gắn', icon: <><path d="M2 8h20" /><circle cx="12" cy="8" r="2.5" /><path d="M12 10.5V14M8 17a4 4 0 0 0 8 0" /></> },
 ];
 
-export function ImageStudio({ source, onCancel, onSave }: Props) {
+export function ImageStudio({ source, anchor, onCancel, onSave }: Props) {
+  const [anc, setAnc] = useState<Anchor | undefined>(anchor?.value);
+  const [preview, setPreview] = useState<string | null>(null);
   const view = useRef<HTMLCanvasElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const S = useRef<{ base: HTMLCanvasElement | null; mask: HTMLCanvasElement | null; adj: HTMLCanvasElement | null; original: HTMLCanvasElement | null; transparent: boolean; autoGain: number }>(
@@ -167,6 +174,14 @@ export function ImageStudio({ source, onCancel, onSave }: Props) {
     bake();
     setBefore(false);
     setTool(t);
+    if (t === 'anchor') {
+      // Điểm gắn tính trên hình cuối (đã cắt sát) nên xuất thử để chỉnh
+      const s = S.current;
+      try {
+        const out = op.exportImage(op.composeInto(null, op.adjust(s.base!, gain, warmth), s.mask!), 0, null, 640);
+        setPreview(out.toDataURL('image/png'));
+      } catch (e) { setErr((e as Error).message); }
+    }
     if (t === 'crop') {
       const s = S.current;
       const b = op.alphaBounds(op.composeInto(null, s.base!, s.mask!));
@@ -264,7 +279,7 @@ export function ImageStudio({ source, onCancel, onSave }: Props) {
       let blob = await op.toBlob(out, 'image/webp', 0.92);
       if (blob.type !== 'image/webp') blob = await op.toBlob(out, 'image/png');
       const orig = await op.toBlob(s.original, s.transparent ? 'image/png' : 'image/jpeg', 0.86);
-      await onSave(blob, orig);
+      await onSave(blob, orig, anchor ? anc : undefined);
     } catch (e) {
       setErr((e as Error).message);
       setSaving(false);
@@ -286,13 +301,16 @@ export function ImageStudio({ source, onCancel, onSave }: Props) {
 
       <div className="st-bar">
         <div className="st-seg">
-          <button className={before ? 'on' : ''} onClick={() => { bake(); setBefore(true); }} disabled={!ready}>Ảnh gốc</button>
-          <button className={!before ? 'on' : ''} onClick={() => setBefore(false)} disabled={!ready}>Đã xử lý</button>
+          <button className={before ? 'on' : ''} onClick={() => { bake(); setBefore(true); }} disabled={!ready || tool === 'anchor'}>Ảnh gốc</button>
+          <button className={!before ? 'on' : ''} onClick={() => setBefore(false)} disabled={!ready || tool === 'anchor'}>Đã xử lý</button>
         </div>
         <button className="st-icon" onClick={undo} disabled={!undoN || !ready} aria-label="Hoàn tác"><Icon name="undo" /></button>
       </div>
 
-      <div className={`st-stage ${before ? 'plain' : ''}`} ref={stage}>
+      {tool === 'anchor' && preview && anchor && (
+        <AnchorEditor src={preview} hanging={anchor.hanging} value={anc} onChange={setAnc} />
+      )}
+      <div className={`st-stage ${before ? 'plain' : ''} ${tool === 'anchor' ? 'off' : ''}`} ref={stage}>
         {base && ready && (
           <div className="st-wrap" style={{ width: dispW, height: dispH }}>
             <canvas ref={view} className={brushing ? 'brush' : ''}
@@ -332,7 +350,7 @@ export function ImageStudio({ source, onCancel, onSave }: Props) {
 
       {err && ready && <div className="st-err">{err}</div>}
 
-      <div className="st-panel">
+      <div className="st-panel" hidden={tool === 'anchor'}>
         {tool === 'erase' || tool === 'keep' ? (
           <label className="st-row">
             <span>Cỡ cọ</span>
@@ -369,7 +387,7 @@ export function ImageStudio({ source, onCancel, onSave }: Props) {
       </div>
 
       <nav className="st-tools">
-        {TOOLS.map((t) => (
+        {TOOLS.filter((t) => t.id !== 'anchor' || anchor).map((t) => (
           <button key={t.id} className={tool === t.id ? 'on' : ''} onClick={() => pickTool(t.id)} disabled={!ready}>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">{t.icon}</svg>
             {t.label}

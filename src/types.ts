@@ -13,6 +13,9 @@ export type Cord = {
   hidden?: boolean;
 };
 
+/** Điểm gắn lên dây, theo tỉ lệ khung hình (0..1); rot: độ nghiêng của dây qua lỗ xỏ (độ). */
+export type Anchor = { x: number; y: number; rot: number };
+
 export type Charm = {
   code: string;
   name: string;
@@ -30,6 +33,8 @@ export type Charm = {
   noPrice?: boolean;
   /** Charm treo: thả ra ngoài vòng */
   hanging?: boolean;
+  /** Điểm gắn đã chỉnh; không có thì dùng mặc định */
+  anchor?: Anchor;
   isNew?: boolean;
   soldOut?: boolean;
   hidden?: boolean;

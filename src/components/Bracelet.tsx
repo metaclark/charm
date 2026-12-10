@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { findCord, findItem, type Piece } from '../catalog';
 import { CLASP_MM, LENGTH_CM } from '../data/sample';
+import { pieceBox } from '../lib/anchor';
 import { useMix } from '../store';
 import type { Bead, Charm, Cord } from '../types';
 
@@ -180,10 +181,14 @@ function PieceView({ p, k, selected, lifted, isStatic, shadow, onDown }: PiecePr
   const [ok, setOk] = useState(() => !href || loadedImgs.has(href));
   if (!it) return null;
   const done = () => { if (href) loadedImgs.add(href); setOk(true); };
-  let bw = p.w, bh = p.w, dy = -p.w / 2, par = 'xMidYMid meet';
-  if ('heightMm' in it && it.heightMm && it.ringImageUrl) { bh = it.heightMm * k; dy = -bh / 2; }
-  // Charm treo: móc nằm trên dây, thân thả ra ngoài vòng (trục +y cục bộ hướng ra ngoài)
-  if (isHanging(it)) { bw = p.w * 1.2; bh = p.w * 1.5; dy = -p.w * 0.25; par = 'xMidYMin meet'; }
+  let bw = p.w, bh = p.w, bx = -p.w / 2, dy = -p.w / 2, rot = 0, par = 'xMidYMid meet';
+  if ('heightMm' in it) {
+    if (it.heightMm && it.ringImageUrl) { bh = it.heightMm * k; dy = -bh / 2; }
+  } else {
+    // Charm: đặt theo điểm gắn (charm treo: móc trên dây, thân thả ra ngoài vòng, trục +y hướng ra ngoài)
+    const b = pieceBox(p.w, isHanging(it), (it as Charm).anchor);
+    bw = b.bw; bh = b.bh; bx = -b.ax * bw; dy = -b.ay * bh; rot = b.rot; par = b.par;
+  }
   // Đang kéo hiển thị giống đang chọn
   const on = selected || lifted;
   const sc = on ? 1.1 : 1;
@@ -196,17 +201,19 @@ function PieceView({ p, k, selected, lifted, isStatic, shadow, onDown }: PiecePr
     <g className={isStatic ? undefined : `pc ${lifted ? 'lift' : ''}`} {...pos}
       onPointerDown={onDown} style={{ ...('style' in pos ? pos.style : {}), cursor: onDown ? 'grab' : undefined }}>
       <g className={isStatic ? undefined : 'pc-body'}>
-        {on && <rect x={-bw / 2 - 3} y={dy - 3} width={bw + 6} height={bh + 6} rx={6} fill="var(--accent-soft)" stroke="var(--accent)" strokeWidth={1.4} strokeDasharray="3 2" />}
+       <g transform={rot ? `rotate(${-rot})` : undefined}>
+        {on && <rect x={bx - 3} y={dy - 3} width={bw + 6} height={bh + 6} rx={6} fill="var(--accent-soft)" stroke="var(--accent)" strokeWidth={1.4} strokeDasharray="3 2" />}
         {href && !isStatic && !ok && (
           // Đang tải: khối mờ nhấp nháy đúng kích thước món
-          <rect className="pc-ph" x={-bw / 2 + bw * 0.08} y={dy + bh * 0.08} width={bw * 0.84} height={bh * 0.84} rx={Math.min(bw, bh) * 0.42} fill={it.color} />
+          <rect className="pc-ph" x={bx + bw * 0.08} y={dy + bh * 0.08} width={bw * 0.84} height={bh * 0.84} rx={Math.min(bw, bh) * 0.42} fill={it.color} />
         )}
         {href
-          ? <image href={href} x={-bw / 2} y={dy} width={bw} height={bh} preserveAspectRatio={par} filter={flt}
+          ? <image href={href} x={bx} y={dy} width={bw} height={bh} preserveAspectRatio={par} filter={flt}
               className={isStatic ? undefined : `pc-img ${ok ? 'in' : ''}`} onLoad={done} onError={done} />
           : <circle r={p.w / 2} fill={it.color} stroke="#fff" strokeWidth={1} filter={flt} />}
         {/* Vùng chạm đúng bằng hình (tối thiểu nhỏ cho hạt rất mảnh) */}
-        {onDown && <rect x={-Math.max(bw, 10) / 2} y={dy} width={Math.max(bw, 10)} height={bh} fill="transparent" />}
+        {onDown && <rect x={bx - (Math.max(bw, 10) - bw) / 2} y={dy} width={Math.max(bw, 10)} height={bh} fill="transparent" />}
+       </g>
       </g>
     </g>
   );

@@ -37,7 +37,9 @@ const toCharm = (r: CharmRow, pr: PricingRow | null): Charm => {
     weightChi: r.weight_chi ?? undefined, labor: r.labor ?? undefined,
     widthMm: r.width_mm, color: '#e6c35c',
     imageUrl: u(r.image_url), ringImageUrl: u(r.ring_image_url),
-    hanging: r.hanging, isNew: r.is_new, soldOut: r.sold_out, hidden: r.hidden,
+    hanging: r.hanging,
+    anchor: r.anchor_x != null && r.anchor_y != null ? { x: r.anchor_x, y: r.anchor_y, rot: r.anchor_rot ?? 0 } : undefined,
+    isNew: r.is_new, soldOut: r.sold_out, hidden: r.hidden,
   };
 };
 

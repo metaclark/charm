@@ -83,6 +83,26 @@ export function refineMask(raw: ArrayLike<number>, w: number, h: number) {
   if (big > 0) {
     const keep = big * 0.04;
     for (let i = 0; i < n; i++) if (lab[i] && sizes[lab[i]] < keep) m[i] = 0;
+    // Bỏ các điểm mờ (bóng nhạt, vân nền) nằm ngoài vùng charm chính
+    let x1 = w, y1 = h, x2 = -1, y2 = -1;
+    for (let i = 0; i < n; i++) {
+      if (m[i] < 128) continue;
+      const x = i % w;
+      const y = (i - x) / w;
+      if (x < x1) x1 = x;
+      if (x > x2) x2 = x;
+      if (y < y1) y1 = y;
+      if (y > y2) y2 = y;
+    }
+    if (x2 >= 0) {
+      const p = Math.round(Math.max(x2 - x1, y2 - y1) * 0.02) + 2;
+      for (let i = 0; i < n; i++) {
+        if (!m[i]) continue;
+        const x = i % w;
+        const y = (i - x) / w;
+        if (x < x1 - p || x > x2 + p || y < y1 - p || y > y2 + p) m[i] = 0;
+      }
+    }
   }
   return m;
 }
@@ -192,7 +212,7 @@ export function alphaBounds(c: HTMLCanvasElement, region?: Box): Box | null {
   let x1 = rw, y1 = rh, x2 = -1, y2 = -1;
   for (let y = 0; y < rh; y++) {
     for (let x = 0; x < rw; x++) {
-      if (a[(y * rw + x) * 4 + 3] > 16) {
+      if (a[(y * rw + x) * 4 + 3] > 64) {
         if (x < x1) x1 = x;
         if (x > x2) x2 = x;
         if (y < y1) y1 = y;

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { formatVnd, groupsOf } from '../catalog';
 import { formatChi } from '../lib/pricing';
 import { useCatalog } from '../data/catalogStore';
@@ -11,6 +11,40 @@ const TABS: { id: CatalogTab; label: string }[] = [
   { id: 'charm', label: 'Charm' },
   { id: 'hat', label: 'Hạt' },
 ];
+
+let measureCtx: CanvasRenderingContext2D | null = null;
+
+/** Tên 1 dòng, tên dài cắt ở giữa theo độ rộng thật: "Con dê ô…ỏi vàng". */
+function MidName({ name }: { name: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [text, setText] = useState(name);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => {
+      const w = el.clientWidth;
+      if (!w) return;
+      const cs = getComputedStyle(el);
+      measureCtx ??= document.createElement('canvas').getContext('2d');
+      const ctx = measureCtx!;
+      ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      if (ctx.measureText(name).width <= w) return setText(name);
+      const build = (n: number) => name.slice(0, Math.ceil(n / 2)).trimEnd() + '…' + name.slice(name.length - Math.floor(n / 2)).trimStart();
+      let lo = 0, hi = name.length - 1;
+      while (lo < hi) {
+        const mid = Math.ceil((lo + hi) / 2);
+        if (ctx.measureText(build(mid)).width <= w) lo = mid; else hi = mid - 1;
+      }
+      setText(build(lo));
+    };
+    fit();
+    document.fonts?.ready.then(fit);
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [name]);
+  return <span ref={ref} className="card-name" title={name}>{text}</span>;
+}
 
 function CordPanel() {
   const { cordCode, noCord, setCord } = useMix();
@@ -135,7 +169,7 @@ function ItemGrid({ items, kind, query }: { items: (Charm | Bead)[]; kind: 'char
               {i.imageUrl && <img src={i.imageUrl} alt="" loading="lazy" />}
             </span>
             {i.isNew && <span className="tag new">Mới</span>}
-            <span className="card-name">{i.name}</span>
+            <MidName name={i.name} />
             {/* Charm: chỉ hiện chỉ vàng; hạt: hiện giá */}
             {kind === 'charm'
               ? ('weightChi' in i && i.weightChi

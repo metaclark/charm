@@ -47,7 +47,9 @@ a { color: inherit; text-decoration: none; }
 .seg button { font-size: 12px; padding: 5px 12px; border-radius: 8px; }
 .seg button.on { background: var(--surface); font-weight: 600; box-shadow: 0 1px 2px #0000000f; }
 .stage-canvas { position: relative; }
-.stage-canvas.round { aspect-ratio: 1; max-height: 37dvh; margin: 0 auto; }
+.stage-canvas.round { display: flex; justify-content: center; }
+/* Khung vẽ tự nới ra khi charm thò ra hai bên; cao tối đa như cũ, vòng luôn nằm giữa */
+.stage-canvas.round .bracelet { width: 100%; height: auto; max-height: 37dvh; }
 .stage-canvas.flat { height: 26dvh; max-height: 210px; display: flex; flex-direction: column; padding-top: 34px; }
 .flat-scroll { flex: 1; min-height: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
 .flat-scroll::-webkit-scrollbar { display: none; }

@@ -157,6 +157,73 @@ type PieceProps = {
   onDown?: (e: RPointerEvent) => void;
 };
 
+/** Khung hình 1 món (toạ độ trước khi xoay theo vòng); rot: góc chỉnh riêng của hình. */
+function pieceRect(p: Placed, k: number) {
+  const it = p.item!;
+  let bw = p.w, bh = p.w, bx = -p.w / 2, dy = -p.w / 2, rot = 0, par = 'xMidYMid meet';
+  if ('heightMm' in it) {
+    if (it.heightMm && it.ringImageUrl) { bh = it.heightMm * k; dy = -bh / 2; }
+  } else {
+    // Charm: đặt theo điểm gắn (charm treo: móc trên dây, thân thả ra ngoài vòng, trục +y hướng ra ngoài)
+    const b = pieceBox(p.w, isHanging(it), (it as Charm).anchor);
+    bw = b.bw; bh = b.bh; bx = -b.ax * bw; dy = -b.ay * bh; rot = b.rot; par = b.par;
+  }
+  return { bw, bh, bx, dy, rot, par };
+}
+
+/** Tỉ lệ rộng/cao thật của hình món (để tính phần hình chiếm trong khung) */
+const imgAspect = new Map<string, number>();
+
+/** Tải tỉ lệ hình còn thiếu; trả về số lần đã cập nhật để vẽ lại khung. */
+function useImgAspects(hrefs: string[]) {
+  const [ver, setVer] = useState(0);
+  const key = hrefs.filter((h) => !imgAspect.has(h)).join('|');
+  useEffect(() => {
+    if (!key) return;
+    let live = true;
+    for (const h of key.split('|')) {
+      const img = new Image();
+      img.onload = () => {
+        if (img.naturalWidth && img.naturalHeight) imgAspect.set(h, img.naturalWidth / img.naturalHeight);
+        if (live) setVer((v) => v + 1);
+      };
+      img.src = h;
+    }
+    return () => { live = false; };
+  }, [key]);
+  return ver;
+}
+
+/** Phần hình thật chiếm trong khung (hình đặt kiểu "meet"); chưa biết tỉ lệ thì lấy cả khung. */
+function contentRect(r: ReturnType<typeof pieceRect>, href?: string) {
+  const a = href ? imgAspect.get(href) : undefined;
+  if (!a) return r;
+  const cw = Math.min(r.bw, r.bh * a), ch = cw / a;
+  const top = r.par.includes('YMin') ? r.dy : r.dy + (r.bh - ch) / 2;
+  return { ...r, bx: r.bx + (r.bw - cw) / 2, dy: top, bw: cw, bh: ch };
+}
+
+/**
+ * Khung vẽ dạng Tròn: mặc định vừa khít vòng (W×W), nới ra hai bên / phía dưới
+ * khi có charm thò ra ngoài để không bị cắt.
+ */
+function roundViewBox(placed: Placed[], k: number) {
+  let x0 = 0, x1 = W, y1 = W;
+  for (const p of placed) {
+    if (!p.item) continue;
+    const { bw, bh, bx, dy, rot } = contentRect(pieceRect(p, k), p.item.ringImageUrl ?? p.item.imageUrl);
+    // Chừa thêm 5% cho lúc món được chọn (phóng to)
+    const a = ((p.rot - rot) * Math.PI) / 180, cos = Math.cos(a) * 1.05, sin = Math.sin(a) * 1.05;
+    for (const [u, v] of [[bx, dy], [bx + bw, dy], [bx, dy + bh], [bx + bw, dy + bh]]) {
+      const x = p.x + u * cos - v * sin, y = p.y + u * sin + v * cos;
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
+    }
+  }
+  // Nới đều hai bên để vòng vẫn nằm giữa
+  const pad = Math.ceil(Math.max(0, -x0, x1 - W));
+  return { x: -pad, y: 0, w: W + pad * 2, h: Math.ceil(y1) };
+}
+
 /** Hình đã tải xong (giữ qua các lần vẽ lại để không nhấp nháy lại) */
 const loadedImgs = new Set<string>();
 
@@ -166,14 +233,7 @@ function PieceView({ p, k, selected, lifted, isStatic, shadow, onDown }: PiecePr
   const [ok, setOk] = useState(() => !href || loadedImgs.has(href));
   if (!it) return null;
   const done = () => { if (href) loadedImgs.add(href); setOk(true); };
-  let bw = p.w, bh = p.w, bx = -p.w / 2, dy = -p.w / 2, rot = 0, par = 'xMidYMid meet';
-  if ('heightMm' in it) {
-    if (it.heightMm && it.ringImageUrl) { bh = it.heightMm * k; dy = -bh / 2; }
-  } else {
-    // Charm: đặt theo điểm gắn (charm treo: móc trên dây, thân thả ra ngoài vòng, trục +y hướng ra ngoài)
-    const b = pieceBox(p.w, isHanging(it), (it as Charm).anchor);
-    bw = b.bw; bh = b.bh; bx = -b.ax * bw; dy = -b.ay * bh; rot = b.rot; par = b.par;
-  }
+  const { bw, bh, bx, dy, rot, par } = pieceRect(p, k);
   // Đang kéo hiển thị giống đang chọn
   const on = selected || lifted;
   const sc = on ? 1.1 : 1;
@@ -319,9 +379,14 @@ export function BraceletSvg({ cordCode, noCord, pieces, view = 'round', selected
 
   const label = noCord ? `Charm không lấy dây, ${pieces.length} món` : `Vòng dây cước ${cord.colorName}, ${pieces.length} món`;
   const flat = view === 'flat';
+  // Tính theo thứ tự thật (không theo lúc đang kéo) để khung không nhảy khi kéo
+  const real = flat ? [] : place(pieces);
+  useImgAspects(real.flatMap((p) => { const h = p.item?.ringImageUrl ?? p.item?.imageUrl; return h ? [h] : []; }));
+  const vb = flat ? null : roundViewBox(real, k);
 
   return (
-    <svg ref={svgRef} viewBox={flat ? `0 0 ${FLAT.w} ${FLAT.h}` : `0 0 ${W} ${W}`}
+    <svg ref={svgRef} viewBox={vb ? `${vb.x} ${vb.y} ${vb.w} ${vb.h}` : `0 0 ${FLAT.w} ${FLAT.h}`}
+      style={vb ? { aspectRatio: `${vb.w} / ${vb.h}` } : undefined}
       className={`bracelet ${flat ? 'flat' : ''}`} role="img" aria-label={label}
       onPointerDown={interactive ? down : undefined}
       onPointerMove={interactive ? move : undefined}

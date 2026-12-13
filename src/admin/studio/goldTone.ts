@@ -5,8 +5,11 @@ import { makeCanvas, pixels } from './imageOps';
 export type RGB = [number, number, number];
 /** stops: màu tại các mức sáng từ tối nhất (0) tới sáng nhất (1) của charm mẫu. */
 export type GoldTemplate = { stops: RGB[] };
-/** strength 0..1 · lift 0..1 (nâng vùng tối) · contrast 0..1 · depth 0..1 (khối nổi) · gain 0.7..1.4 · sharpen 0..1 */
-export type ToneParams = { strength: number; lift: number; contrast?: number; depth?: number; gain: number; sharpen: number };
+/**
+ * strength 0..1 · lift 0..1 (nâng vùng tối) · contrast 0..1 · depth 0..1 (khối nổi) · gain 0.7..1.4 · sharpen 0..1
+ * · keep 0..1 (giữ màu men: chỉ tô lại phần vàng kim, giữ nguyên men hồng/xanh/...)
+ */
+export type ToneParams = { strength: number; lift: number; contrast?: number; depth?: number; gain: number; sharpen: number; keep?: number };
 export const DEFAULT_TONE: ToneParams = { strength: 0.9, lift: 0.15, contrast: 0.35, depth: 0.5, gain: 1.02, sharpen: 0.35 };
 
 /** Đường cong chữ S: tối hơn ở vùng tối, sáng hơn ở vùng sáng. */
@@ -63,19 +66,67 @@ function stopAt(t: GoldTemplate, q: number): RGB {
   return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
 }
 
+/**
+ * Mức "là vàng kim" của 1 điểm (0..1) theo sắc độ: vàng/cam = 1, hồng/xanh/tím = 0.
+ * Điểm trắng/xám/tối (ít màu) = 0.5, để vùng xung quanh quyết định khi làm mờ.
+ */
+function goldness(r: number, g: number, b: number) {
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  if (mx < 40 || d / mx < 0.16) return 0.5;
+  let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h = (h * 60 + 360) % 360;
+  const dist = h < 22 ? 22 - h : h > 62 ? Math.min(h - 62, 360 - h + 22) : 0;
+  return Math.max(0, 1 - dist / 18);
+}
+
+/** Bản đồ trọng số tô màu (0..1) cho từng điểm khi giữ màu men. */
+function keepWeights(d: ImageData, ma: Uint8ClampedArray, keep: number) {
+  const { width: w, height: h, data: a } = d;
+  const n = w * h;
+  let W = new Float32Array(n);
+  for (let i = 0; i < n; i++) W[i] = goldness(a[i * 4], a[i * 4 + 1], a[i * 4 + 2]);
+  // Làm mờ để viền men / chấm bóng trắng trên men đi theo vùng xung quanh
+  const r = Math.max(2, Math.round(Math.min(w, h) / 120));
+  for (let pass = 0; pass < 2; pass++) {
+    for (const horiz of [true, false]) {
+      const out = new Float32Array(n);
+      const len = horiz ? w : h, lines = horiz ? h : w;
+      for (let l = 0; l < lines; l++) {
+        const idx = (p: number) => (horiz ? l * w + p : p * w + l);
+        let sum = 0, c = 0;
+        for (let p = -r; p < len + r; p++) {
+          const add = p + r, rem = p - r - 1;
+          if (add >= 0 && add < len) { sum += W[idx(add)]; c++; }
+          if (rem >= 0 && rem < len) { sum -= W[idx(rem)]; c--; }
+          if (p >= 0 && p < len) out[idx(p)] = sum / c;
+        }
+      }
+      W = out;
+    }
+  }
+  for (let i = 0; i < n; i++) {
+    // Kéo giãn để vùng vàng rõ ràng = 1, men rõ ràng = 0
+    const g = Math.min(1, Math.max(0, (W[i] - 0.3) / 0.4));
+    W[i] = ma[i * 4 + 3] < 128 ? 0 : 1 - keep * (1 - g);
+  }
+  return W;
+}
+
 /** Áp mẫu lên hình; mask = canvas mặt nạ (alpha) để đo phân bố sáng trong charm. */
 export function applyTone(src: HTMLCanvasElement, mask: HTMLCanvasElement, t: GoldTemplate, p: ToneParams) {
   const d = pixels(src);
   const ma = pixels(mask).data;
   const a = d.data;
   const n = d.width * d.height;
-  // Phân bố độ sáng trong charm → thứ hạng (0..1) của từng mức sáng
+  const W = p.keep ? keepWeights(d, ma, p.keep) : null;
+  // Phân bố độ sáng trong charm (chỉ phần được tô) → thứ hạng (0..1) của từng mức sáng
   const hist = new Float64Array(256);
   let total = 0;
   for (let i = 0; i < n; i++) {
     if (ma[i * 4 + 3] < 128) continue;
-    hist[Math.round(lum(a[i * 4], a[i * 4 + 1], a[i * 4 + 2]))]++;
-    total++;
+    const wt = W ? W[i] : 1;
+    hist[Math.round(lum(a[i * 4], a[i * 4 + 1], a[i * 4 + 2]))] += wt;
+    total += wt;
   }
   const lut: RGB[] = new Array(256);
   let acc = 0;
@@ -86,15 +137,15 @@ export function applyTone(src: HTMLCanvasElement, mask: HTMLCanvasElement, t: Go
     const c = stopAt(t, sCurve(Math.pow(q, g), p.contrast ?? 0));
     lut[v] = [c[0] * p.gain, c[1] * p.gain, c[2] * p.gain];
   }
-  const s = p.strength;
   for (let i = 0; i < n; i++) {
     const j = i * 4;
+    const s = W ? p.strength * W[i] : p.strength;
     const c = lut[Math.round(lum(a[j], a[j + 1], a[j + 2]))];
     a[j] = a[j] * (1 - s) + c[0] * s;
     a[j + 1] = a[j + 1] * (1 - s) + c[1] * s;
     a[j + 2] = a[j + 2] * (1 - s) + c[2] * s;
   }
-  if (p.depth) localContrast(d, ma, Math.max(4, Math.round(Math.min(d.width, d.height) / 40)), p.depth * 1.2);
+  if (p.depth) localContrast(d, ma, Math.max(4, Math.round(Math.min(d.width, d.height) / 40)), p.depth * 1.2, W);
   if (p.sharpen > 0) sharpen(d, p.sharpen * 1.4);
   const out = makeCanvas(src.width, src.height);
   out.getContext('2d')!.putImageData(d, 0, 0);
@@ -102,7 +153,7 @@ export function applyTone(src: HTMLCanvasElement, mask: HTMLCanvasElement, t: Go
 }
 
 /** Khối nổi: tăng tương phản cục bộ theo độ sáng (bán kính lớn), chỉ trong charm. */
-function localContrast(d: ImageData, ma: Uint8ClampedArray, r: number, k: number) {
+function localContrast(d: ImageData, ma: Uint8ClampedArray, r: number, k: number, W: Float32Array | null) {
   const { width: w, height: h, data: a } = d;
   const n = w * h;
   const L = new Float32Array(n);
@@ -126,7 +177,7 @@ function localContrast(d: ImageData, ma: Uint8ClampedArray, r: number, k: number
   const B = blur(blur(L, true), false);
   for (let i = 0; i < n; i++) {
     if (L[i] < 0) continue;
-    const delta = (L[i] - B[i]) * k;
+    const delta = (L[i] - B[i]) * k * (W ? W[i] : 1);
     const j = i * 4;
     a[j] += delta; a[j + 1] += delta; a[j + 2] += delta * 0.8;
   }

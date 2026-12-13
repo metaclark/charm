@@ -21,7 +21,8 @@ export function Editor({ kind, row, isNew, groups, onClose }: Props) {
   const pricing = usePricing((s) => s.p);
   const defPrice = kind === 'cords' ? pricing?.cord_default_price ?? 0 : pricing?.bead_default_price ?? 0;
 
-  const [studio, setStudio] = useState<{ key: string; blob: Blob } | null>(null);
+  // cropOnly: chỉ cắt hình đã xử lý; original: ảnh gốc cũ giữ lại để còn Xử lý lại
+  const [studio, setStudio] = useState<{ key: string; blob: Blob; cropOnly?: boolean; original?: Blob } | null>(null);
   const [anchorOpen, setAnchorOpen] = useState(false);
   // Điểm gắn áp cho hình hiện trên vòng: hình trên vòng nếu có, không thì hình chính
   const anchorKey = kind !== 'charms' ? null : d.ring_image_url ? 'ring_image_url' : 'image_url';
@@ -35,6 +36,22 @@ export function Editor({ kind, row, isNew, groups, onClose }: Props) {
     setBusy(f.key);
     try {
       setStudio({ key: f.key, blob: await fetchOriginal(url) });
+    } catch (e) {
+      toast((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const cropOnly = async (f: Field) => {
+    const url = d[f.key];
+    if (!url) return;
+    setBusy(f.key);
+    try {
+      const r = await fetch(url);
+      if (!r.ok) throw new Error('Không tải được hình');
+      const [blob, original] = await Promise.all([r.blob(), fetchOriginal(url).catch(() => undefined)]);
+      setStudio({ key: f.key, blob, cropOnly: true, original });
     } catch (e) {
       toast((e as Error).message);
     } finally {
@@ -160,6 +177,7 @@ export function Editor({ kind, row, isNew, groups, onClose }: Props) {
               {f.hint && <small>{f.hint}</small>}
               <span className="af-acts">
                 {v && f.key === anchorKey && <button className="link" onClick={() => setAnchorOpen(true)}>Điểm gắn{curAnchor ? ' ✓' : ''}</button>}
+                {v && f.type === 'image' && <button className="link" onClick={() => cropOnly(f)}>Cắt hình</button>}
                 {v && f.type === 'image' && <button className="link" onClick={() => reprocess(f)}>Xử lý lại</button>}
                 {v && <button className="link danger" onClick={() => set(f.key, null)}>Bỏ hình</button>}
               </span>
@@ -221,16 +239,17 @@ export function Editor({ kind, row, isNew, groups, onClose }: Props) {
       {studio && (
         <ImageStudio
           source={studio.blob}
+          cropOnly={studio.cropOnly}
           anchor={studio.key === anchorKey || (kind === 'charms' && studio.key === 'ring_image_url')
             ? { hanging: !!d.hanging, value: curAnchor } : undefined}
           onCancel={() => setStudio(null)}
           onSave={async (out, original, anc) => {
-            const url = await uploadProcessed(out, original, `${k.table}-${d.code || 'moi'}`);
+            const url = await uploadProcessed(out, studio.original ?? original, `${k.table}-${d.code || 'moi'}`);
             set(studio.key, url);
             // Hình mới trên vòng: điểm gắn theo hình mới (không chỉnh = mặc định)
             if (studio.key === 'ring_image_url' || (studio.key === 'image_url' && kind === 'charms' && !d.ring_image_url)) setAnchor(anc);
             setStudio(null);
-            toast('Đã xử lý hình. Nhớ bấm Lưu sản phẩm.');
+            toast(studio.cropOnly ? 'Đã cắt hình. Nhớ bấm Lưu sản phẩm.' : 'Đã xử lý hình. Nhớ bấm Lưu sản phẩm.');
           }}
         />
       )}

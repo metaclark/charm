@@ -13,6 +13,8 @@ type Props = {
   source: Blob;
   /** Có = charm: hiện công cụ Điểm gắn */
   anchor?: { hanging: boolean; value?: Anchor };
+  /** Chỉ cắt / xoay / tẩy trên hình đã xử lý: không xoá nền lại, không đổi màu */
+  cropOnly?: boolean;
   onCancel: () => void;
   /** out: hình đã xử lý (webp/png trong suốt); original: ảnh gốc thu nhỏ để xử lý lại sau. */
   onSave: (out: Blob, original: Blob, anchor?: Anchor) => Promise<void>;
@@ -41,7 +43,7 @@ const TOOLS: { id: Tool; label: string; icon: JSX.Element }[] = [
 
 const SHADOW_DEFAULT = 0.85;
 
-export function ImageStudio({ source, anchor, onCancel, onSave }: Props) {
+export function ImageStudio({ source, anchor, cropOnly, onCancel, onSave }: Props) {
   const [anc, setAnc] = useState<Anchor | undefined>(anchor?.value);
   const [preview, setPreview] = useState<string | null>(null);
   const view = useRef<HTMLCanvasElement>(null);
@@ -53,7 +55,7 @@ export function ImageStudio({ source, anchor, onCancel, onSave }: Props) {
   const [phase, setPhase] = useState<'load' | 'download' | 'infer' | 'ready' | 'error'>('load');
   const [pct, setPct] = useState(0);
   const [err, setErr] = useState('');
-  const [tool, setTool] = useState<Tool>('erase');
+  const [tool, setTool] = useState<Tool>(cropOnly ? 'crop' : 'erase');
   const [before, setBefore] = useState(false);
   const [gain, setGain] = useState(1);
   const [warmth, setWarmth] = useState(0);
@@ -64,13 +66,13 @@ export function ImageStudio({ source, anchor, onCancel, onSave }: Props) {
   const [undoN, setUndoN] = useState(0);
   const [saving, setSaving] = useState(false);
   const [area, setArea] = useState({ w: 0, h: 0 });
-  // Xoá bóng đổ: bật sẵn, chỉnh mức được (chỉ trước khi xoay/cắt)
-  const [shadowOn, setShadowOn] = useState(true);
+  // Xoá bóng đổ: tắt sẵn, bật lên và chỉnh mức được (chỉ trước khi xoay/cắt)
+  const [shadowOn, setShadowOn] = useState(false);
   const [shadowLv, setShadowLv] = useState(SHADOW_DEFAULT);
 
   // Mẫu màu vàng: undefined = chưa chọn (sẽ lấy mẫu mặc định), null = Gốc
   const tones = useTones();
-  const [toneId, setToneId] = useState<number | null | undefined>(undefined);
+  const [toneId, setToneId] = useState<number | null | undefined>(cropOnly ? null : undefined);
   const [tp, setTp] = useState<ToneParams>(DEFAULT_TONE);
   const tpl = tones.list.find((t) => t.id === toneId);
   useEffect(() => { if (!tones.loaded) tones.load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -110,7 +112,7 @@ export function ImageStudio({ source, anchor, onCancel, onSave }: Props) {
             else setPhase('infer');
           });
           m1 = op.refineMask(raw, base.width, base.height);
-          m = op.removeShadow(px, m1, SHADOW_DEFAULT);
+          m = m1;
         }
         if (dead) return;
         const ag = transparent ? 1 : op.autoGain(px, m);
@@ -175,7 +177,7 @@ export function ImageStudio({ source, anchor, onCancel, onSave }: Props) {
   };
 
   // Đổi nút gạt / mức xoá bóng: tính lại mặt nạ từ mặt nạ AI (có hoàn tác)
-  const shadowApplied = useRef(`1:${SHADOW_DEFAULT}`);
+  const shadowApplied = useRef(`0:${SHADOW_DEFAULT}`);
   useEffect(() => {
     const key = `${shadowOn ? 1 : 0}:${shadowLv}`;
     if (key === shadowApplied.current) return;
@@ -233,19 +235,24 @@ export function ImageStudio({ source, anchor, onCancel, onSave }: Props) {
         setPreview(out.toDataURL('image/png'));
       } catch (e) { setErr((e as Error).message); }
     }
-    if (t === 'crop') {
-      const s = S.current;
-      const b = op.alphaBounds(op.composeInto(null, s.base!, s.mask!));
-      const W = s.base!.width;
-      const H = s.base!.height;
-      if (b) {
-        const p = Math.max(b.w, b.h) * 0.06;
-        const x = Math.max(0, b.x - p);
-        const y = Math.max(0, b.y - p);
-        setCrop({ x: x / W, y: y / H, w: (Math.min(W, b.x + b.w + p) - x) / W, h: (Math.min(H, b.y + b.h + p) - y) / H });
-      } else setCrop({ x: 0, y: 0, w: 1, h: 1 });
-    }
+    if (t === 'crop') fitCrop();
   };
+
+  /** Khung cắt mặc định: sát charm, chừa lề 6% */
+  const fitCrop = () => {
+    const s = S.current;
+    const b = op.alphaBounds(op.composeInto(null, s.base!, s.mask!));
+    const W = s.base!.width;
+    const H = s.base!.height;
+    if (b) {
+      const p = Math.max(b.w, b.h) * 0.06;
+      const x = Math.max(0, b.x - p);
+      const y = Math.max(0, b.y - p);
+      setCrop({ x: x / W, y: y / H, w: (Math.min(W, b.x + b.w + p) - x) / W, h: (Math.min(H, b.y + b.h + p) - y) / H });
+    } else setCrop({ x: 0, y: 0, w: 1, h: 1 });
+  };
+  // Chế độ chỉ cắt: mở sẵn khung cắt khi hình đã tải
+  useEffect(() => { if (cropOnly && phase === 'ready' && tool === 'crop' && !crop) fitCrop(); }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const turn = (dir: 1 | -1) => {
     const s = S.current;
@@ -346,7 +353,7 @@ export function ImageStudio({ source, anchor, onCancel, onSave }: Props) {
     <div className="studio">
       <header className="st-top">
         <button className="st-btn ghost" onClick={onCancel} disabled={saving}>Huỷ</button>
-        <b>Xử lý hình</b>
+        <b>{cropOnly ? 'Cắt hình' : 'Xử lý hình'}</b>
         <button className="st-btn pri" onClick={save} disabled={!ready || saving}>
           {saving ? <span className="spinner sm" /> : <Icon name="check" size={16} />}Lưu
         </button>
@@ -457,6 +464,7 @@ export function ImageStudio({ source, anchor, onCancel, onSave }: Props) {
                   ['Khối nổi', 'depth', 0, 1, 0.01, (v: number) => Math.round(v * 100)],
                   ['Độ sáng', 'gain', 0.7, 1.4, 0.01, (v: number) => Math.round((v - 1) * 100)],
                   ['Độ nét', 'sharpen', 0, 1, 0.01, (v: number) => Math.round(v * 100)],
+                  ['Giữ màu men', 'keep', 0, 1, 0.01, (v: number) => Math.round(v * 100)],
                 ] as const).map(([label, key, min, max, step, fmt]) => (
                   <label key={key} className="st-row">
                     <span>{label}</span>
@@ -489,7 +497,7 @@ export function ImageStudio({ source, anchor, onCancel, onSave }: Props) {
       </div>
 
       <nav className="st-tools">
-        {TOOLS.filter((t) => t.id !== 'anchor' || anchor).map((t) => (
+        {TOOLS.filter((t) => (t.id !== 'anchor' || anchor) && !(cropOnly && t.id === 'light')).map((t) => (
           <button key={t.id} className={tool === t.id ? 'on' : ''} onClick={() => pickTool(t.id)} disabled={!ready}>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">{t.icon}</svg>
             {t.label}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../../components/Icon';
 import * as op from './imageOps';
 import { removeBackground } from './removeBg';
@@ -273,6 +273,13 @@ export function ImageStudio({ source, anchor, cropOnly, onCancel, onSave }: Prop
     return { x: ((e.clientX - r.left) * c.width) / r.width, y: ((e.clientY - r.top) * c.height) / r.height, k: c.width / r.width };
   };
   const brushing = (tool === 'erase' || tool === 'keep') && !before;
+  // Chuột (máy tính): con trỏ là vòng tròn đúng bằng vùng cọ (bán kính = cỡ cọ, tính theo px màn hình)
+  const brushCursor = useMemo(() => {
+    const d = brush * 2 + 4, c = d / 2;
+    const ring = (stroke: string, w: number) => `<circle cx='${c}' cy='${c}' r='${brush}' fill='none' stroke='${stroke}' stroke-width='${w}'/>`;
+    const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${d}' height='${d}'>${ring('white', 3)}${ring('#3a2a2a', 1)}<circle cx='${c}' cy='${c}' r='1.2' fill='#3a2a2a'/></svg>`;
+    return `url("data:image/svg+xml,${encodeURIComponent(svg)}") ${c} ${c}, crosshair`;
+  }, [brush]);
   const down = (e: React.PointerEvent) => {
     if (!brushing) return;
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -374,7 +381,7 @@ export function ImageStudio({ source, anchor, cropOnly, onCancel, onSave }: Prop
         {base && ready && (
           <div className="st-wrap" style={{ width: dispW, height: dispH }}>
             <canvas ref={view} className={brushing ? 'brush' : ''}
-              style={{ width: dispW, height: dispH, transform: angle ? `rotate(${angle}deg)` : undefined }}
+              style={{ width: dispW, height: dispH, transform: angle ? `rotate(${angle}deg)` : undefined, cursor: brushing ? brushCursor : undefined }}
               onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} />
             {tool === 'rotate' && angle !== 0 && <div className="st-grid" />}
             {tool === 'crop' && crop && (

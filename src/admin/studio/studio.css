@@ -72,3 +72,10 @@
 .st-tools button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 2px; font-size: 11px; color: #8f8484; border-radius: 12px; }
 .st-tools button.on { color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); font-weight: 600; }
 .st-tools button:disabled { opacity: .4; }
+
+/* Nút gạt Xoá bóng */
+.st-switch { flex: none; position: relative; width: 38px; height: 22px; border-radius: 11px; background: #d9cfcb; transition: background .15s; }
+.st-switch i { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px #0003; transition: transform .15s; }
+.st-switch.on { background: var(--accent); }
+.st-switch.on i { transform: translateX(16px); }
+.st-switch:disabled { opacity: .45; }

@@ -39,13 +39,15 @@ const TOOLS: { id: Tool; label: string; icon: JSX.Element }[] = [
   { id: 'anchor', label: 'Điểm gắn', icon: <><path d="M2 8h20" /><circle cx="12" cy="8" r="2.5" /><path d="M12 10.5V14M8 17a4 4 0 0 0 8 0" /></> },
 ];
 
+const SHADOW_DEFAULT = 0.85;
+
 export function ImageStudio({ source, anchor, onCancel, onSave }: Props) {
   const [anc, setAnc] = useState<Anchor | undefined>(anchor?.value);
   const [preview, setPreview] = useState<string | null>(null);
   const view = useRef<HTMLCanvasElement>(null);
   const stage = useRef<HTMLDivElement>(null);
-  const S = useRef<{ base: HTMLCanvasElement | null; mask: HTMLCanvasElement | null; adj: HTMLCanvasElement | null; original: HTMLCanvasElement | null; transparent: boolean; autoGain: number }>(
-    { base: null, mask: null, adj: null, original: null, transparent: false, autoGain: 1 });
+  const S = useRef<{ base: HTMLCanvasElement | null; mask: HTMLCanvasElement | null; adj: HTMLCanvasElement | null; original: HTMLCanvasElement | null; transparent: boolean; autoGain: number; px: ImageData | null; m1: Uint8ClampedArray | null; geo: boolean }>(
+    { base: null, mask: null, adj: null, original: null, transparent: false, autoGain: 1, px: null, m1: null, geo: false });
   const history = useRef<Snap[]>([]);
 
   const [phase, setPhase] = useState<'load' | 'download' | 'infer' | 'ready' | 'error'>('load');
@@ -62,6 +64,9 @@ export function ImageStudio({ source, anchor, onCancel, onSave }: Props) {
   const [undoN, setUndoN] = useState(0);
   const [saving, setSaving] = useState(false);
   const [area, setArea] = useState({ w: 0, h: 0 });
+  // Xoá bóng đổ: bật sẵn, chỉnh mức được (chỉ trước khi xoay/cắt)
+  const [shadowOn, setShadowOn] = useState(true);
+  const [shadowLv, setShadowLv] = useState(SHADOW_DEFAULT);
 
   // Mẫu màu vàng: undefined = chưa chọn (sẽ lấy mẫu mặc định), null = Gốc
   const tones = useTones();
@@ -96,6 +101,7 @@ export function ImageStudio({ source, anchor, onCancel, onSave }: Props) {
         const px = op.pixels(base);
         const transparent = op.hasTransparency(px);
         let m: Uint8ClampedArray;
+        let m1: Uint8ClampedArray | null = null;
         if (transparent) m = op.alphaOf(px);
         else {
           const raw = await removeBackground(px, (p) => {
@@ -103,11 +109,12 @@ export function ImageStudio({ source, anchor, onCancel, onSave }: Props) {
             if (p.stage === 'download') { setPhase('download'); setPct(p.total ? p.loaded / p.total : 0); }
             else setPhase('infer');
           });
-          m = op.refineMask(raw, base.width, base.height);
+          m1 = op.refineMask(raw, base.width, base.height);
+          m = op.removeShadow(px, m1, SHADOW_DEFAULT);
         }
         if (dead) return;
         const ag = transparent ? 1 : op.autoGain(px, m);
-        S.current = { base, mask: op.maskCanvas(m, base.width, base.height), adj: null, original, transparent, autoGain: ag };
+        S.current = { base, mask: op.maskCanvas(m, base.width, base.height), adj: null, original, transparent, autoGain: ag, px: m1 ? px : null, m1, geo: false };
         setGain(ag);
         setPhase('ready');
         setVer((v) => v + 1);
@@ -167,6 +174,24 @@ export function ImageStudio({ source, anchor, onCancel, onSave }: Props) {
     setVer((v) => v + 1);
   };
 
+  // Đổi nút gạt / mức xoá bóng: tính lại mặt nạ từ mặt nạ AI (có hoàn tác)
+  const shadowApplied = useRef(`1:${SHADOW_DEFAULT}`);
+  useEffect(() => {
+    const key = `${shadowOn ? 1 : 0}:${shadowLv}`;
+    if (key === shadowApplied.current) return;
+    const id = setTimeout(() => {
+      const s = S.current;
+      if (!s.px || !s.m1 || s.geo || !s.base) return;
+      shadowApplied.current = key;
+      snapshot();
+      const m = shadowOn ? op.removeShadow(s.px, s.m1, shadowLv) : s.m1;
+      s.mask = op.maskCanvas(m, s.base.width, s.base.height);
+      s.adj = null;
+      setVer((v) => v + 1);
+    }, 180);
+    return () => clearTimeout(id);
+  }, [shadowOn, shadowLv]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Xoay nhỏ / cắt chỉ "nướng" vào hình khi rời công cụ hoặc khi lưu
   const bake = () => {
     const s = S.current;
@@ -189,6 +214,7 @@ export function ImageStudio({ source, anchor, onCancel, onSave }: Props) {
     setCrop(null);
     if (changed) {
       s.adj = null;
+      s.geo = true;
       setVer((v) => v + 1);
     }
     return changed;
@@ -228,6 +254,7 @@ export function ImageStudio({ source, anchor, onCancel, onSave }: Props) {
     s.base = op.rotate90(s.base!, dir);
     s.mask = op.rotate90(s.mask!, dir);
     s.adj = null;
+    s.geo = true;
     setVer((v) => v + 1);
   };
 
@@ -378,11 +405,23 @@ export function ImageStudio({ source, anchor, onCancel, onSave }: Props) {
 
       <div className="st-panel" hidden={tool === 'anchor'}>
         {tool === 'erase' || tool === 'keep' ? (
-          <label className="st-row">
-            <span>Cỡ cọ</span>
-            <input type="range" min={6} max={44} value={brush} onChange={(e) => setBrush(+e.target.value)} />
-            <i className="st-dot" style={{ width: brush, height: brush }} />
-          </label>
+          <>
+            {S.current.m1 && (
+              <div className="st-row">
+                <span>Xoá bóng</span>
+                <button role="switch" aria-checked={shadowOn} aria-label="Xoá bóng" className={`st-switch ${shadowOn ? 'on' : ''}`}
+                  onClick={() => setShadowOn(!shadowOn)} disabled={!ready || S.current.geo}><i /></button>
+                <input type="range" min={0} max={1} step={0.05} value={shadowLv} aria-label="Mức xoá bóng"
+                  onChange={(e) => setShadowLv(+e.target.value)} disabled={!ready || !shadowOn || S.current.geo} />
+                <span className="st-val">{Math.round(shadowLv * 100)}</span>
+              </div>
+            )}
+            <label className="st-row">
+              <span>Cỡ cọ</span>
+              <input type="range" min={6} max={44} value={brush} onChange={(e) => setBrush(+e.target.value)} />
+              <i className="st-dot" style={{ width: brush, height: brush }} />
+            </label>
+          </>
         ) : tool === 'rotate' ? (
           <div className="st-row">
             <button className="st-icon" onClick={() => turn(-1)} disabled={!ready} aria-label="Xoay trái 90°"><Icon name="undo" /></button>

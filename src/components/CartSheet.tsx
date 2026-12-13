@@ -1,5 +1,5 @@
 import { useCart } from '../cart';
-import { findCord, findItem, formatVnd, mixTotal } from '../catalog';
+import { findCord, findItem, formatVnd, hasUnknown, mixTotal } from '../catalog';
 import { saveMixImage } from '../lib/exportImage';
 import { useMix } from '../store';
 import { useUi } from '../ui';
@@ -60,7 +60,7 @@ export function CartSheet() {
                       <BraceletSvg cordCode={m.cordCode} noCord={m.noCord} pieces={m.pieces} />
                     </button>
                     <div className="cart-meta">
-                      <div className="cart-title"><b>Vòng {i + 1}</b><b>{formatVnd(mixTotal(m))}</b></div>
+                      <div className="cart-title"><b>Vòng {i + 1}</b><b>{formatVnd(mixTotal(m))}{hasUnknown(m) && <em className="ask"> + Liên hệ</em>}</b></div>
                       <span>{m.noCord ? 'Không lấy dây' : `Dây cước ${cord.colorName.toLowerCase()}`} · {charms} charm · {m.pieces.length - charms} hạt</span>
                       {(() => {
                         const gone = m.pieces.filter((p) => { const it = findItem(p); return !it || it.soldOut || it.hidden; }).length;
@@ -77,7 +77,7 @@ export function CartSheet() {
               })}
             </div>
             <div className="cart-foot">
-              <div className="cart-sum"><span>Tổng tạm tính · {items.length} vòng</span><b>{formatVnd(total)}</b></div>
+              <div className="cart-sum"><span>Tổng tạm tính · {items.length} vòng</span><b>{formatVnd(total)}{items.some(hasUnknown) && <em className="ask"> + Liên hệ</em>}</b></div>
               <button className="btn primary block" onClick={() => openStaff(0)}><Icon name="user" size={17} />Đưa nhân viên xem</button>
             </div>
           </>

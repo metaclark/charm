@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
-import { formatVnd, lineItems, mixTotal } from '../catalog';
+import { formatVnd, hasUnknown, lineItems, mixTotal } from '../catalog';
 import { saveMixImage } from '../lib/exportImage';
 import { useMix } from '../store';
 import { useUi } from '../ui';
@@ -119,12 +119,12 @@ export function Viewer() {
               <tr key={l.code}>
                 <td className="code">{l.code}</td>
                 <td>{l.name}{l.qty > 1 && <span className="qty"> ×{l.qty}</span>}</td>
-                <td className="price">{l.unknown ? 'Liên hệ' : formatVnd(l.total)}</td>
+                <td className="price">{l.unknown ? <span className="ask">Liên hệ</span> : formatVnd(l.total)}</td>
               </tr>
             ))}
           </tbody>
         </table>
-        <div className="staff-total"><span>Tổng</span><b>{formatVnd(mixTotal(mix))}</b></div>
+        <div className="staff-total"><span>Tổng</span><b>{formatVnd(mixTotal(mix))}{hasUnknown(mix) && <em className="ask"> + Liên hệ</em>}</b></div>
       </div>
     </div>
   );

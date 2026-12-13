@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { BraceletSvg } from '../components/Bracelet';
-import { formatVnd, lineItems, mixTotal, type Mix } from '../catalog';
+import { formatVnd, hasUnknown, lineItems, mixTotal, type Mix } from '../catalog';
 import { useCatalog } from '../data/catalogStore';
 import { useMix } from '../store';
 import { useUi } from '../ui';
@@ -60,7 +60,7 @@ export async function renderMixPng(m: Mix, title: string): Promise<Blob> {
 
   const W = 1080, P = 64, ROW = 64, BOX = 860;
   const hasLinks = SHOP.links.length > 0;
-  const H = P + 72 + 44 + (hasLinks ? 40 : 0) + 24 + BOX + 36 + 60 + lines.length * ROW + 16 + 76 + 44 + P;
+  const H = P + 72 + 44 + (hasLinks ? 40 : 0) + 24 + BOX + 36 + 60 + lines.length * ROW + 16 + 76 + (hasUnknown(m) ? 36 : 0) + 44 + P;
 
   const cv = document.createElement('canvas');
   cv.width = W;
@@ -123,11 +123,12 @@ export async function renderMixPng(m: Mix, title: string): Promise<Blob> {
     ctx.fillStyle = '#9a8585';
     ctx.font = `600 24px ${MONO}`;
     ctx.fillText(fit(ctx, l.code, 190), P, y + 42);
-    ctx.fillStyle = '#3a2a2a';
+    ctx.fillStyle = l.unknown ? '#c0473f' : '#3a2a2a';
     ctx.font = `600 28px ${FONT}`;
     const price = l.unknown ? 'Liên hệ' : formatVnd(l.total);
     ctx.textAlign = 'right';
     ctx.fillText(price, W - P, y + 42);
+    ctx.fillStyle = '#3a2a2a';
     const priceW = ctx.measureText(price).width;
     ctx.textAlign = 'left';
     ctx.font = `400 28px ${FONT}`;
@@ -145,6 +146,12 @@ export async function renderMixPng(m: Mix, title: string): Promise<Blob> {
   ctx.font = `800 48px ${FONT}`;
   ctx.textAlign = 'right';
   ctx.fillText(formatVnd(mixTotal(m)), W - P, y + 52);
+  if (hasUnknown(m)) {
+    ctx.fillStyle = '#c0473f';
+    ctx.font = `700 26px ${FONT}`;
+    ctx.fillText('+ Liên hệ', W - P, y + 88);
+    y += 36;
+  }
   y += 76;
 
   ctx.fillStyle = '#9a8585';

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useCart } from '../cart';
-import { findItem, formatVnd, mixTotal } from '../catalog';
+import { findItem, formatVnd, hasUnknown, mixTotal } from '../catalog';
 import { addCurrentToCart } from '../lib/cartActions';
 import { saveMixImage } from '../lib/exportImage';
 import { shareMix } from '../lib/share';
@@ -80,7 +80,7 @@ export function Stage() {
           : <Bracelet />}
         <div className="stage-total" aria-live="polite">
           {!empty && <small>{charms} charm · {beads} hạt</small>}
-          <b>{formatVnd(mixTotal(s))}</b>
+          <b>{formatVnd(mixTotal(s))}{hasUnknown(s) && <em className="ask"> + Liên hệ</em>}</b>
           {empty && <small className="stage-empty">Chạm charm bên dưới để thêm vào vòng</small>}
         </div>
       </div>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useCart } from '../cart';
-import { formatVnd, lineItems, mixTotal } from '../catalog';
+import { formatVnd, hasUnknown, lineItems, mixTotal } from '../catalog';
 import { useCatalog } from '../data/catalogStore';
 import { useUi } from '../ui';
 import { BraceletSvg } from './Bracelet';
@@ -28,7 +28,7 @@ export function StaffView() {
       <div className="staff-top">
         <div>
           <div className="brand">{SHOP.name}</div>
-          <div className="staff-sub">{items.length} vòng · tổng {formatVnd(grand)}</div>
+          <div className="staff-sub">{items.length} vòng · tổng {formatVnd(grand)}{items.some(hasUnknown) && <span className="ask"> + Liên hệ</span>}</div>
         </div>
         <button className="icon-btn" aria-label="Đóng" onClick={closeStaff}><Icon name="x" /></button>
       </div>
@@ -46,12 +46,12 @@ export function StaffView() {
                   <tr key={l.code}>
                     <td className="code">{l.code}</td>
                     <td>{l.name}{l.qty > 1 && <span className="qty"> ×{l.qty}</span>}</td>
-                    <td className="price">{l.unknown ? 'Liên hệ' : formatVnd(l.total)}</td>
+                    <td className="price">{l.unknown ? <span className="ask">Liên hệ</span> : formatVnd(l.total)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            <div className="staff-total"><span>Tổng</span><b>{formatVnd(mixTotal(m))}</b></div>
+            <div className="staff-total"><span>Tổng</span><b>{formatVnd(mixTotal(m))}{hasUnknown(m) && <em className="ask"> + Liên hệ</em>}</b></div>
           </section>
         ))}
       </div>

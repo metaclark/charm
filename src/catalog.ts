@@ -41,6 +41,11 @@ export const groupsOf = (items: { group: string }[]) => [...new Set(items.map((i
 export const mixTotal = (m: Mix) =>
   (m.noCord ? 0 : findCord(m.cordCode).price) + m.pieces.reduce((s, p) => s + (findItem(p)?.price ?? 0), 0);
 
+/** Món chưa có giá (charm chưa nhập trọng lượng): hiện "Liên hệ" */
+export const isNoPrice = (it: Charm | Bead | undefined) => !!it && 'noPrice' in it && !!it.noPrice;
+/** Vòng có món giá Liên hệ thì tổng hiện thêm "+ Liên hệ" */
+export const hasUnknown = (m: Mix) => m.pieces.some((p) => isNoPrice(findItem(p)));
+
 export const cordLabel = (c: Cord) => `${c.name} ${c.colorName.toLowerCase()} · ${c.clasp}`;
 
 export type Line = { code: string; name: string; qty: number; total: number; unknown?: boolean };
@@ -60,7 +65,7 @@ export function lineItems(m: Mix): Line[] {
       l.total += it.price;
     } else {
       const w = 'weightChi' in it && it.weightChi ? ` · ${+it.weightChi.toFixed(3)} chỉ` : '';
-      const n = { code: it.code, name: it.name + w, qty: 1, total: it.price, unknown: 'noPrice' in it && !!it.noPrice };
+      const n = { code: it.code, name: it.name + w, qty: 1, total: it.price, unknown: isNoPrice(it) };
       by.set(key, n);
       lines.push(n);
     }

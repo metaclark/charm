@@ -130,7 +130,7 @@ function ItemGrid({ items, kind, query }: { items: (Charm | Bead)[]; kind: 'char
       )}
       <div className="grid">
         {shown.map((i) => (
-          <button key={i.code} className="card" onClick={() => add(kind, i.code)} aria-label={`Thêm ${i.name}, ${formatVnd(i.price)}`}>
+          <button key={i.code} className="card" onClick={() => add(kind, i.code)} aria-label={`Thêm ${i.name}, ${noPrice(i) ? 'giá liên hệ' : formatVnd(i.price)}`}>
             <span className="card-ph" style={{ background: i.imageUrl ? undefined : i.color }}>
               {i.imageUrl && <img src={i.imageUrl} alt="" loading="lazy" />}
             </span>
@@ -138,7 +138,9 @@ function ItemGrid({ items, kind, query }: { items: (Charm | Bead)[]; kind: 'char
             <span className="card-name">{i.name}</span>
             {/* Charm: chỉ hiện chỉ vàng; hạt: hiện giá */}
             {kind === 'charm'
-              ? ('weightChi' in i && i.weightChi ? <span className="card-price">{formatChi(i.weightChi)}</span> : null)
+              ? ('weightChi' in i && i.weightChi
+                  ? <span className="card-price">{formatChi(i.weightChi)}</span>
+                  : noPrice(i) ? <span className="card-price ask">Liên hệ</span> : null)
               : <span className="card-price">{formatVnd(i.price)}</span>}
           </button>
         ))}

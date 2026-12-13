@@ -42,7 +42,7 @@ export const KINDS: Record<KindId, Kind> = {
     noun: 'charm',
     groupKind: 'charm',
     title: (r) => r.name,
-    empty: { code: '', name: '', group_name: '', price: 0, weight_chi: null, labor: 0, width_mm: 10, image_url: null, ring_image_url: null, hanging: false, is_new: true, sold_out: false, hidden: false },
+    empty: { code: '', name: '', group_name: '', price: 0, weight_chi: null, labor: 0, width_mm: 15, image_url: null, ring_image_url: null, hanging: false, is_new: true, sold_out: false, hidden: false },
     fields: [
       { key: 'image_url', label: 'Hình', type: 'image', hint: 'Nền trong suốt, chụp thẳng mặt' },
       { key: 'code', label: 'Mã', type: 'text', required: true, half: true },

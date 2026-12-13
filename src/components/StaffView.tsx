@@ -38,7 +38,7 @@ export function StaffView() {
         {items.map((m, i) => (
           <section key={m.id} className="staff-page">
             <div className="staff-ring"><BraceletSvg cordCode={m.cordCode} noCord={m.noCord} pieces={m.pieces} /></div>
-            <p className="staff-note">Thứ tự trên hình tính từ khoá, theo chiều kim đồng hồ</p>
+            <p className="staff-note">Thứ tự trên hình tính từ đỉnh vòng, theo chiều kim đồng hồ</p>
             <div className="staff-head"><b>Vòng {i + 1}</b><span>{m.pieces.length} món{m.noCord ? ' · không lấy dây' : ' + dây'}</span></div>
             <table className="staff-table">
               <tbody>

@@ -173,17 +173,6 @@ export function Editor({ kind, row, isNew, groups, onClose }: Props) {
             <input type="checkbox" className="switch" checked={!!v} onChange={(e) => set(f.key, e.target.checked)} />
           </label>
         );
-      case 'clasp':
-        return (
-          <div key={f.key} className={`af ${f.half ? '' : 'full'}`}>
-            <span className="af-label">{f.label}</span>
-            <div className="af-seg">
-              {['Khoá bấm', 'Khoá nhấn'].map((c) => (
-                <button key={c} className={v === c ? 'on' : ''} onClick={() => set(f.key, c)}>{c.replace('Khoá ', '')}</button>
-              ))}
-            </div>
-          </div>
-        );
       case 'color':
         return (
           <label key={f.key} className={`af ${f.half ? '' : 'full'}`}>

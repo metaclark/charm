@@ -1,7 +1,7 @@
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Row = Record<string, any>;
 
-export type FieldType = 'text' | 'number' | 'color' | 'image' | 'strip' | 'toggle' | 'group' | 'clasp' | 'price' | 'goldcalc';
+export type FieldType = 'text' | 'number' | 'color' | 'image' | 'strip' | 'toggle' | 'group' | 'price' | 'goldcalc';
 export type Field = { key: string; label: string; type: FieldType; required?: boolean; hint?: string; half?: boolean };
 export type KindId = 'cords' | 'charms' | 'beads';
 
@@ -24,11 +24,10 @@ export const KINDS: Record<KindId, Kind> = {
   cords: {
     table: 'cords',
     noun: 'dây',
-    title: (r) => `${r.clasp} · ${r.color_name}`,
-    empty: { code: '', clasp: 'Khoá bấm', color_name: '', hex: '#cccccc', price: null, mm: 2, image_url: null, hidden: false },
+    title: (r) => r.color_name,
+    empty: { code: '', clasp: 'Khoá nhấn', color_name: '', hex: '#cccccc', price: null, mm: 2, image_url: null, hidden: false },
     fields: [
       { key: 'code', label: 'Mã', type: 'text', required: true, half: true },
-      { key: 'clasp', label: 'Loại khoá', type: 'clasp', half: true },
       { key: 'color_name', label: 'Tên màu', type: 'text', required: true, half: true },
       { key: 'hex', label: 'Màu thay hình', type: 'color', half: true },
       { key: 'mm', label: 'Dày (mm)', type: 'number', half: true },

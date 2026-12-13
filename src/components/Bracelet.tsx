@@ -25,6 +25,8 @@ type View = 'round' | 'flat';
 type Placed = { piece: Piece; item?: Charm | Bead; x: number; y: number; w: number; rot: number; t: number };
 
 const isHanging = (it?: Charm | Bead) => !!it && 'hanging' in it && !!it.hanging;
+/** Độ võng của vòng tròn tại hai đầu khoá dài len (so với đỉnh vòng) */
+const claspSag = (len: number) => R - Math.sqrt(R * R - (len / 2) ** 2);
 const pxPerMm = (view: View) => (view === 'flat' ? FK : (TAU * R) / LEN);
 
 /** Vòng tròn: cụm món ở đáy, thứ tự tính từ khoá (đỉnh) theo chiều kim đồng hồ. */
@@ -87,9 +89,8 @@ function RoundCord({ cord }: { cord: Cord }) {
 function FlatCord({ cord, pre }: { cord: Cord; pre: string }) {
   const h = Math.max(3, (cord.mm ?? 2) * FK);
   const tileW = (h * 290) / 30;
-  const nhan = cord.clasp === 'Khoá nhấn';
-  const capL = CLASP_MM * (nhan ? 0.5 : 0.3) * FK;
-  const tubeR = CLASP_MM * (nhan ? 0.5 : 0.7) * FK;
+  const capL = CLASP_MM * 0.5 * FK;
+  const tubeR = CLASP_MM * 0.5 * FK;
   const d = CLASP_D * FK;
   const mid = (FLAT.x0 + FLAT.x1) / 2;
   const a = FLAT.x0 + capL, b = FLAT.x1 - tubeR;
@@ -110,8 +111,8 @@ function FlatCord({ cord, pre }: { cord: Cord; pre: string }) {
       <rect x={a} y={FLAT.y - h / 2} width={mid - a} height={h} fill={fill(false)} />
       <rect x={mid} y={FLAT.y - h / 2} width={b - mid} height={h} fill={fill(true)} />
       <ClaspPart pre={pre} x={FLAT.x0} y={FLAT.y} w={capL} d={d} />
-      <ClaspPart pre={pre} x={b} y={FLAT.y} w={tubeR} d={d} slot={!nhan} />
-      {nhan && <circle cx={FLAT.x0 + capL - d * 0.55} cy={FLAT.y - d * 0.05} r={d * 0.11} fill="#5a4010" />}
+      <ClaspPart pre={pre} x={b} y={FLAT.y} w={tubeR} d={d} />
+      <circle cx={FLAT.x0 + capL - d * 0.55} cy={FLAT.y - d * 0.05} r={d * 0.11} fill="#5a4010" />
     </g>
   );
 }
@@ -125,42 +126,26 @@ function NoCordGuide({ view }: { view: View }) {
 }
 
 /** Một đoạn ống vàng (vẽ từ x, nằm ngang, tâm theo y). */
-function ClaspPart({ pre, x, y, w, d, slot }: { pre: string; x: number; y: number; w: number; d: number; slot?: boolean }) {
+function ClaspPart({ pre, x, y, w, d }: { pre: string; x: number; y: number; w: number; d: number }) {
   return (
     <g>
       <rect x={x} y={y - d / 2} width={w} height={d} rx={d * 0.32} fill={`url(#${pre}gold)`} stroke="#9a7420" strokeWidth={0.35} />
       <rect x={x + d * 0.3} y={y - d * 0.34} width={w - d * 0.6} height={d * 0.14} rx={d * 0.07} fill="#fff6cf" opacity={0.75} />
-      {slot && <rect x={x + w * 0.22} y={y - d * 0.09} width={Math.max(1.4, w * 0.09)} height={d * 0.24} rx={d * 0.12} fill="#3a2a12" />}
     </g>
   );
 }
 
-/**
- * Khoá kiểu PunPun.
- * - Khoá bấm: ống trụ dài + nắp ngắn, có khe bấm.
- * - Khoá nhấn: hai ống dài bằng nhau, vòng khía mảnh ở giữa, chấm nhỏ trên ống trái.
- */
-function Clasp({ pre, x, y, len, d, nhan }: { pre: string; x: number; y: number; len: number; d: number; nhan?: boolean }) {
+/** Khoá nhấn: hai ống dài bằng nhau, vòng khía mảnh ở giữa, chấm nhỏ trên ống trái. */
+function Clasp({ pre, x, y, len, d }: { pre: string; x: number; y: number; len: number; d: number }) {
   const x0 = x - len / 2;
-  if (nhan) {
-    const collar = Math.max(0.8, d * 0.2);
-    const half = (len - collar) / 2;
-    return (
-      <g>
-        <ClaspPart pre={pre} x={x0} y={y} w={half} d={d} />
-        <ClaspPart pre={pre} x={x0 + half + collar} y={y} w={half} d={d} />
-        <rect x={x0 + half} y={y - d * 0.54} width={collar} height={d * 1.08} rx={collar / 2} fill={`url(#${pre}gold)`} stroke="#7d5c12" strokeWidth={0.35} />
-        <circle cx={x0 + half - d * 0.55} cy={y - d * 0.05} r={Math.max(0.5, d * 0.11)} fill="#5a4010" />
-      </g>
-    );
-  }
-  const gap = Math.max(0.5, d * 0.12);
-  const long = len * 0.72 - gap / 2;
-  const short = len - long - gap;
+  const collar = Math.max(0.8, d * 0.2);
+  const half = (len - collar) / 2;
   return (
     <g>
-      <ClaspPart pre={pre} x={x0} y={y} w={long} d={d} slot />
-      <ClaspPart pre={pre} x={x0 + long + gap} y={y} w={short} d={d * 0.96} />
+      <ClaspPart pre={pre} x={x0} y={y} w={half} d={d} />
+      <ClaspPart pre={pre} x={x0 + half + collar} y={y} w={half} d={d} />
+      <rect x={x0 + half} y={y - d * 0.54} width={collar} height={d * 1.08} rx={collar / 2} fill={`url(#${pre}gold)`} stroke="#7d5c12" strokeWidth={0.35} />
+      <circle cx={x0 + half - d * 0.55} cy={y - d * 0.05} r={Math.max(0.5, d * 0.11)} fill="#5a4010" />
     </g>
   );
 }
@@ -360,7 +345,8 @@ export function BraceletSvg({ cordCode, noCord, pieces, view = 'round', selected
           {flat ? <FlatCord key={cord.code} cord={cord} pre={pre} /> : (
             <>
               <RoundCord key={cord.code} cord={cord} />
-              <Clasp pre={pre} x={C} y={CY - R} len={CLASP_MM * k} d={CLASP_D * k} nhan={cord.clasp === 'Khoá nhấn'} />
+              {/* Khoá thẳng nằm trên vòng cong: hạ xuống bằng độ cong để dây đi vào giữa hai đầu khoá */}
+              <Clasp pre={pre} x={C} y={CY - R + claspSag(CLASP_MM * k)} len={CLASP_MM * k} d={CLASP_D * k} />
             </>
           )}
         </g>

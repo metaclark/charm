@@ -22,7 +22,7 @@ $$;
 -- Sản phẩm
 create table if not exists public.cords (
   code text primary key,
-  clasp text not null default 'Khoá bấm',
+  clasp text not null default 'Khoá nhấn',
   color_name text not null,
   hex text not null default '#cccccc',
   price integer not null default 0 check (price >= 0),

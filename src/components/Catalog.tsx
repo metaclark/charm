@@ -55,24 +55,19 @@ function CordPanel() {
   return (
     <div className="cord-panel">
       <div className="panel-label">
-        <span>{noCord ? 'Không lấy dây' : `Dây cước · ${cur.clasp}`}</span><b>{formatVnd(noCord ? 0 : cur.price)}</b>
+        <span>{noCord ? 'Không lấy dây' : 'Dây cước'}</span><b>{formatVnd(noCord ? 0 : cur.price)}</b>
       </div>
-      {[...new Set(visible.map((c) => c.clasp))].map((clasp) => (
-        <div key={clasp} className="clasp-group">
-          <div className="clasp-name">{clasp}</div>
-          <div className="swatches" role="radiogroup" aria-label={`Màu dây ${clasp}`}>
-            {visible.filter((c) => c.clasp === clasp).map((c) => (
-              <button key={c.code} role="radio" aria-checked={!noCord && c.code === cordCode}
-                className={`swatch ${!noCord && c.code === cordCode ? 'on' : ''}`} onClick={() => setCord(c.code)}>
-                <span className="swatch-dot" style={c.imageUrl
-                  ? { background: `url(${c.imageUrl}) center / auto 140% repeat-x, ${c.hex}` }
-                  : { background: c.hex }} />
-                <span>{c.colorName}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      ))}
+      <div className="swatches" role="radiogroup" aria-label="Màu dây">
+        {visible.map((c) => (
+          <button key={c.code} role="radio" aria-checked={!noCord && c.code === cordCode}
+            className={`swatch ${!noCord && c.code === cordCode ? 'on' : ''}`} onClick={() => setCord(c.code)}>
+            <span className="swatch-dot" style={c.imageUrl
+              ? { background: `url(${c.imageUrl}) center / auto 140% repeat-x, ${c.hex}` }
+              : { background: c.hex }} />
+            <span>{c.colorName}</span>
+          </button>
+        ))}
+      </div>
       <p className="hint"><Icon name="user" size={13} />Không cần chọn độ dài: tới tiệm, nhân viên sẽ đo tay và làm vòng vừa với bạn.</p>
     </div>
   );

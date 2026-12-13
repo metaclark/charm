@@ -46,7 +46,7 @@ export const isNoPrice = (it: Charm | Bead | undefined) => !!it && 'noPrice' in 
 /** Vòng có món giá Liên hệ thì tổng hiện thêm "+ Liên hệ" */
 export const hasUnknown = (m: Mix) => m.pieces.some((p) => isNoPrice(findItem(p)));
 
-export const cordLabel = (c: Cord) => `${c.name} ${c.colorName.toLowerCase()} · ${c.clasp}`;
+export const cordLabel = (c: Cord) => `${c.name} ${c.colorName.toLowerCase()}`;
 
 export type Line = { code: string; name: string; qty: number; total: number; unknown?: boolean };
 

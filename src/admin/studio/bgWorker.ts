@@ -14,6 +14,13 @@ env.fetch = async (input: string | URL, init?: RequestInit) => {
   }
   return r;
 };
+// Phần chạy AI (onnxruntime) cũng lấy từ app, không để thư viện tự tải từ CDN jsdelivr
+// (bản dev của onnxruntime-web không có trên CDN, hoặc mạng chặn CDN).
+import ortMjs from '../../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.mjs?url';
+import ortWasm from '../../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.wasm?url';
+const onnxWasm = (env.backends.onnx as { wasm?: { wasmPaths?: unknown } }).wasm;
+if (onnxWasm) onnxWasm.wasmPaths = { mjs: new URL(ortMjs, self.location.href).href, wasm: new URL(ortWasm, self.location.href).href };
+
 const MODEL = 'onnx-community/ormbg-ONNX';
 
 type Seg = (img: RawImage) => Promise<{ mask: RawImage }[]>;

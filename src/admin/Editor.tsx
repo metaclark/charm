@@ -210,7 +210,7 @@ export function Editor({ kind, row, isNew, groups, onClose }: Props) {
               readOnly={f.key === 'code' && !isNew} autoCapitalize={f.key === 'code' ? 'characters' : 'sentences'}
               onChange={(e) => set(f.key, e.target.value)} />
             {f.key === 'price' && <small>{formatVnd(Number(v) || 0)}</small>}
-            {f.key === 'code' && !isNew && <small>Mã không đổi được</small>}
+            {f.key === 'code' && <small>{isNew ? 'Tự tạo số tiếp theo, sửa được' : 'Mã không đổi được'}</small>}
           </label>
         );
     }

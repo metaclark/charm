@@ -5,7 +5,7 @@ import { charmGoldPrice, formatChi } from '../lib/pricing';
 import { db, toast } from './api';
 import { Editor } from './Editor';
 import { GroupPicker, type GroupOpt } from './GroupSelect';
-import { KINDS, type KindId, type Row } from './kinds';
+import { KINDS, nextCode, type KindId, type Row } from './kinds';
 import { NumberSheet } from './NumberSheet';
 import { usePricing } from './pricing';
 
@@ -266,7 +266,7 @@ export function ProductList({ kind }: { kind: KindId }) {
           <button disabled={busy} className="danger" onClick={bulkDelete}><Icon name="trash" size={14} />Xoá</button>
         </div>
       ) : (
-        <button className="fab" onClick={() => setEditing({ row: { ...k.empty }, isNew: true })}>
+        <button className="fab" onClick={() => setEditing({ row: { ...k.empty, code: nextCode(k.prefix, all.map((r) => String(r.code))) }, isNew: true })}>
           <Icon name="plus" size={18} />Thêm {k.noun}
         </button>
       )}

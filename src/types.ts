@@ -1,5 +1,7 @@
 export type Cord = {
   code: string;
+  /** Mã cũ trước khi đổi sang C-/H-/V- (giỏ hàng, link chia sẻ cũ vẫn tra được) */
+  legacyCode?: string;
   name: string;
   clasp: string;
   colorName: string;
@@ -18,6 +20,8 @@ export type Anchor = { x: number; y: number; rot: number };
 
 export type Charm = {
   code: string;
+  /** Mã cũ trước khi đổi sang C-/H-/V- (giỏ hàng, link chia sẻ cũ vẫn tra được) */
+  legacyCode?: string;
   name: string;
   group: string;
   price: number;
@@ -44,6 +48,8 @@ export type Charm = {
 
 export type Bead = {
   code: string;
+  /** Mã cũ trước khi đổi sang C-/H-/V- (giỏ hàng, link chia sẻ cũ vẫn tra được) */
+  legacyCode?: string;
   name: string;
   group: string;
   price: number;

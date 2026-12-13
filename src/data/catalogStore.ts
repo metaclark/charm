@@ -24,7 +24,7 @@ const CACHE_KEY = 'charm-catalog-v1';
 const u = (s: string | null) => s || undefined;
 
 const toCord = (r: CordRow, pr: PricingRow | null): Cord => ({
-  code: r.code, name: 'Dây cước', clasp: r.clasp, colorName: r.color_name, hex: r.hex,
+  code: r.code, legacyCode: u(r.legacy_code ?? null), name: 'Dây cước', clasp: r.clasp, colorName: r.color_name, hex: r.hex,
   price: r.price ?? pr?.cord_default_price ?? 0,
   mm: r.mm, imageUrl: u(r.image_url), imageRightUrl: u(r.image_right_url), hidden: r.hidden,
 });
@@ -33,7 +33,7 @@ const toCharm = (r: CharmRow, pr: PricingRow | null): Charm => {
   // Có bảng giá (đã chạy migration v2): giá theo chỉ vàng. Chưa có: giữ giá cũ.
   const v = pr ? charmGoldPrice(r.weight_chi, r.labor, pr.gold_price) : r.price;
   return {
-    code: r.code, name: r.name, group: r.group_name, price: v ?? 0, noPrice: v == null,
+    code: r.code, legacyCode: u(r.legacy_code ?? null), name: r.name, group: r.group_name, price: v ?? 0, noPrice: v == null,
     weightChi: r.weight_chi ?? undefined, labor: r.labor ?? undefined,
     widthMm: r.width_mm, color: '#e6c35c',
     imageUrl: u(r.image_url), ringImageUrl: u(r.ring_image_url),
@@ -44,7 +44,7 @@ const toCharm = (r: CharmRow, pr: PricingRow | null): Charm => {
 };
 
 const toBead = (r: BeadRow, pr: PricingRow | null): Bead => ({
-  code: r.code, name: r.name, group: r.group_name, price: r.price ?? pr?.bead_default_price ?? 0,
+  code: r.code, legacyCode: u(r.legacy_code ?? null), name: r.name, group: r.group_name, price: r.price ?? pr?.bead_default_price ?? 0,
   widthMm: r.width_mm, heightMm: r.height_mm,
   color: '#cfd8e3', imageUrl: u(r.image_url), ringImageUrl: u(r.ring_image_url),
   isNew: r.is_new, soldOut: r.sold_out, hidden: r.hidden, createdAt: r.created_at,

@@ -6,17 +6,25 @@ export type Piece = { id: string; kind: PieceKind; code: string };
 /** noCord: khách chỉ lấy charm, không lấy dây */
 export type Mix = { cordCode: string; noCord?: boolean; pieces: Piece[] };
 
+/** Tra theo mã, kể cả mã cũ (trước khi đổi sang C-/H-/V-) */
+const byCode = <T extends { code: string; legacyCode?: string }>(list: T[]) => {
+  const m = new Map<string, T>();
+  for (const x of list) if (x.legacyCode) m.set(x.legacyCode, x);
+  for (const x of list) m.set(x.code, x);
+  return m;
+};
+
 // Bảng tra theo mã, tính lại khi danh mục đổi
 const memo = { charms: [] as Charm[], beads: [] as Bead[], cm: new Map<string, Charm>(), bm: new Map<string, Bead>() };
 function maps() {
   const { charms, beads } = useCatalog.getState();
   if (memo.charms !== charms) {
     memo.charms = charms;
-    memo.cm = new Map(charms.map((c) => [c.code, c]));
+    memo.cm = byCode(charms);
   }
   if (memo.beads !== beads) {
     memo.beads = beads;
-    memo.bm = new Map(beads.map((b) => [b.code, b]));
+    memo.bm = byCode(beads);
   }
   return memo;
 }
@@ -25,7 +33,7 @@ export const uid = () => Math.random().toString(36).slice(2, 9);
 
 export const findCord = (code: string): Cord => {
   const { cords } = useCatalog.getState();
-  return cords.find((c) => c.code === code) ?? cords.find((c) => !c.hidden) ?? cords[0];
+  return cords.find((c) => c.code === code) ?? cords.find((c) => code && c.legacyCode === code) ?? cords.find((c) => !c.hidden) ?? cords[0];
 };
 
 export const findItem = (p: Pick<Piece, 'kind' | 'code'>): Charm | Bead | undefined =>
@@ -80,14 +88,15 @@ export const encodeMix = (m: Mix) =>
 export function decodeMix(s: string): Mix | null {
   const [code, rest = ''] = s.split('~');
   const noCord = code === '-';
-  const cordCode = noCord ? findCord('').code : code;
-  if (!noCord && !useCatalog.getState().cords.some((c) => c.code === cordCode && !c.hidden)) return null;
+  const cord = useCatalog.getState().cords.find((c) => (c.code === code || c.legacyCode === code) && !c.hidden);
+  if (!noCord && !cord) return null;
+  const cordCode = noCord ? findCord('').code : cord!.code;
   const pieces: Piece[] = [];
   for (const tok of rest.split(',').filter(Boolean)) {
     const kind: PieceKind = tok[0] === 'c' ? 'charm' : 'bead';
     const code = tok.slice(1);
     const it = findItem({ kind, code });
-    if (it && !it.soldOut && !it.hidden) pieces.push({ id: uid(), kind, code });
+    if (it && !it.soldOut && !it.hidden) pieces.push({ id: uid(), kind, code: it.code });
   }
   return { cordCode, noCord, pieces };
 }

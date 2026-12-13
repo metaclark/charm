@@ -7,6 +7,8 @@ export type KindId = 'cords' | 'charms' | 'beads';
 
 export type Kind = {
   table: KindId;
+  /** Tiền tố mã tự động: V-1, C-1, H-1 */
+  prefix: string;
   noun: string;
   groupKind?: 'charm' | 'bead';
   fields: Field[];
@@ -23,6 +25,7 @@ const stock: Field[] = [
 export const KINDS: Record<KindId, Kind> = {
   cords: {
     table: 'cords',
+    prefix: 'V',
     noun: 'dây',
     title: (r) => r.color_name,
     empty: { code: '', clasp: 'Khoá nhấn', color_name: '', hex: '#cccccc', price: null, mm: 2, image_url: null, hidden: false },
@@ -38,6 +41,7 @@ export const KINDS: Record<KindId, Kind> = {
   },
   charms: {
     table: 'charms',
+    prefix: 'C',
     noun: 'charm',
     groupKind: 'charm',
     title: (r) => r.name,
@@ -58,6 +62,7 @@ export const KINDS: Record<KindId, Kind> = {
   },
   beads: {
     table: 'beads',
+    prefix: 'H',
     noun: 'hạt',
     groupKind: 'bead',
     title: (r) => r.name,
@@ -75,3 +80,10 @@ export const KINDS: Record<KindId, Kind> = {
     ],
   },
 };
+
+/** Mã tiếp theo theo tiền tố (lớn nhất + 1), ví dụ C-41. Mã tự đặt khác dạng thì bỏ qua. */
+export function nextCode(prefix: string, codes: string[]) {
+  const re = new RegExp(`^${prefix}-(\\d+)$`, 'i');
+  const max = codes.reduce((m, c) => Math.max(m, Number(re.exec(c)?.[1] ?? 0)), 0);
+  return `${prefix}-${max + 1}`;
+}

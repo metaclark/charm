@@ -52,7 +52,7 @@ function CordPanel() {
   const cords = useCatalog((s) => s.cords);
   const visible = cords.filter((c) => !c.hidden);
   // Mã dây trống / đã xoá: đang dùng dây đầu tiên
-  const cur = visible.find((c) => c.code === cordCode) ?? visible[0];
+  const cur = visible.find((c) => c.code === cordCode || (cordCode && c.legacyCode === cordCode)) ?? visible[0];
 
   return (
     <div className="cord-panel">

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { decodeMix } from './catalog';
+import { decodeMix, findItem } from './catalog';
 import { CartSheet } from './components/CartSheet';
 import { Catalog } from './components/Catalog';
 import { ConfirmDialog } from './components/ConfirmDialog';
@@ -38,14 +38,18 @@ export default function App() {
     return () => document.removeEventListener('visibilitychange', onVis);
   }, []);
 
-  // Dây đang chọn không còn bán: chuyển sang dây đầu tiên
+  // Mã cũ (trước khi đổi sang V-/C-/H-) → mã mới; dây không còn bán → dây đầu tiên
   useEffect(() => {
     if (cat.status !== 'ready') return;
     if (!cat.cords.some((c) => c.code === mix.cordCode && !c.hidden)) {
-      const first = cat.cords.find((c) => !c.hidden);
-      if (first) useMix.setState({ cordCode: first.code });
+      const cord = cat.cords.find((c) => !c.hidden && mix.cordCode && c.legacyCode === mix.cordCode) ?? cat.cords.find((c) => !c.hidden);
+      if (cord) useMix.setState({ cordCode: cord.code });
     }
-  }, [cat.status, cat.cords, mix.cordCode]);
+    const { pieces } = useMix.getState();
+    if (pieces.some((p) => { const it = findItem(p); return it && it.code !== p.code; })) {
+      useMix.setState({ pieces: pieces.map((p) => { const it = findItem(p); return it ? { ...p, code: it.code } : p; }) });
+    }
+  }, [cat.status, cat.cords, cat.charms, cat.beads, mix.cordCode]);
 
   // Mở link chia sẻ ?m=...: nạp đúng mẫu vòng rồi xoá tham số khỏi thanh địa chỉ
   useEffect(() => {

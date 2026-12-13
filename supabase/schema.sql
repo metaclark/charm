@@ -22,6 +22,7 @@ $$;
 -- Sản phẩm
 create table if not exists public.cords (
   code text primary key,
+  legacy_code text,
   clasp text not null default 'Khoá nhấn',
   color_name text not null,
   hex text not null default '#cccccc',
@@ -35,6 +36,7 @@ create table if not exists public.cords (
 
 create table if not exists public.charms (
   code text primary key,
+  legacy_code text,
   name text not null,
   group_name text not null default 'Khác',
   price integer not null default 0 check (price >= 0),
@@ -50,6 +52,7 @@ create table if not exists public.charms (
 
 create table if not exists public.beads (
   code text primary key,
+  legacy_code text,
   name text not null,
   group_name text not null default 'Khác',
   price integer not null default 0 check (price >= 0),

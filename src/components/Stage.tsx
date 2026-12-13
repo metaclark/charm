@@ -58,10 +58,6 @@ export function Stage() {
           <button role="radio" aria-checked={s.view === 'round'} className={s.view === 'round' ? 'on' : ''} onClick={() => s.setView('round')}>Tròn</button>
           <button role="radio" aria-checked={s.view === 'flat'} className={s.view === 'flat' ? 'on' : ''} onClick={() => s.setView('flat')}>Ngang</button>
         </div>
-        <label className="cord-check">
-          <input type="checkbox" checked={!s.noCord} onChange={(e) => s.setNoCord(!e.target.checked)} />
-          <span className="box"><Icon name="check" size={12} /></span>Có dây
-        </label>
         <button className="chip push" onClick={s.randomize}><Icon name="shuffle" size={14} />Random</button>
         <button className="chip icon" onClick={openViewer} disabled={empty} aria-label="Xem toàn màn hình"><Icon name="expand" size={14} /></button>
       </div>

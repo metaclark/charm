@@ -4,6 +4,7 @@ import { formatChi } from '../lib/pricing';
 import { useCatalog } from '../data/catalogStore';
 import { useMix } from '../store';
 import type { Bead, CatalogTab, Charm } from '../types';
+import { CordThumb } from './CordThumb';
 import { Icon } from './Icon';
 
 const TABS: { id: CatalogTab; label: string }[] = [
@@ -47,26 +48,33 @@ function MidName({ name }: { name: string }) {
 }
 
 function CordPanel() {
-  const { cordCode, noCord, setCord } = useMix();
+  const { cordCode, noCord, setCord, setNoCord } = useMix();
   const cords = useCatalog((s) => s.cords);
   const visible = cords.filter((c) => !c.hidden);
+  // Mã dây trống / đã xoá: đang dùng dây đầu tiên
   const cur = visible.find((c) => c.code === cordCode) ?? visible[0];
 
   return (
     <div className="cord-panel">
-      <div className="panel-label">
-        <span>{noCord ? 'Không lấy dây' : 'Dây cước'}</span><b>{formatVnd(noCord ? 0 : cur.price)}</b>
-      </div>
-      <div className="swatches" role="radiogroup" aria-label="Màu dây">
-        {visible.map((c) => (
-          <button key={c.code} role="radio" aria-checked={!noCord && c.code === cordCode}
-            className={`swatch ${!noCord && c.code === cordCode ? 'on' : ''}`} onClick={() => setCord(c.code)}>
-            <span className="swatch-dot" style={c.imageUrl
-              ? { background: `url(${c.imageUrl}) center / auto 140% repeat-x, ${c.hex}` }
-              : { background: c.hex }} />
-            <span>{c.colorName}</span>
-          </button>
-        ))}
+      <div className="grid" role="radiogroup" aria-label="Chọn dây">
+        <button role="radio" aria-checked={noCord} className={`card cord-card ${noCord ? 'on' : ''}`} onClick={() => setNoCord(true)}>
+          {noCord && <span className="cord-ok"><Icon name="check" size={11} /></span>}
+          <span className="card-ph"><CordThumb /></span>
+          <span className="card-name">Không lấy dây</span>
+          <span className="card-sub">Chỉ mua charm</span>
+        </button>
+        {visible.map((c) => {
+          const on = !noCord && c.code === cur?.code;
+          return (
+            <button key={c.code} role="radio" aria-checked={on} className={`card cord-card ${on ? 'on' : ''}`} onClick={() => setCord(c.code)}
+              aria-label={`Dây ${c.colorName.toLowerCase()}, ${formatVnd(c.price)}`}>
+              {on && <span className="cord-ok"><Icon name="check" size={11} /></span>}
+              <span className="card-ph"><CordThumb cord={c} /></span>
+              <span className="card-name">Dây {c.colorName.toLowerCase()}</span>
+              <span className="card-price">{formatVnd(c.price)}</span>
+            </button>
+          );
+        })}
       </div>
       <p className="hint"><Icon name="user" size={13} />Không cần chọn độ dài: tới tiệm, nhân viên sẽ đo tay và làm vòng vừa với bạn.</p>
     </div>

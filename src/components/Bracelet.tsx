@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { findCord, findItem, type Piece } from '../catalog';
 import { CLASP_MM, LENGTH_CM } from '../data/sample';
 import { pieceBox } from '../lib/anchor';
@@ -383,6 +383,12 @@ export function BraceletSvg({ cordCode, noCord, pieces, view = 'round', selected
   const real = flat ? [] : place(pieces);
   useImgAspects(real.flatMap((p) => { const h = p.item?.ringImageUrl ?? p.item?.imageUrl; return h ? [h] : []; }));
   const vb = flat ? null : roundViewBox(real, k);
+  // Cho khung chứa biết tâm vòng (theo % chiều cao) để chữ tổng tiền căn đúng giữa vòng
+  const cyPct = vb ? ((CY - vb.y) / vb.h) * 100 : null;
+  useLayoutEffect(() => {
+    const el = svgRef.current?.parentElement;
+    if (el && cyPct != null) el.style.setProperty('--ring-cy', `${cyPct}%`);
+  }, [cyPct]);
 
   return (
     <svg ref={svgRef} viewBox={vb ? `${vb.x} ${vb.y} ${vb.w} ${vb.h}` : `0 0 ${FLAT.w} ${FLAT.h}`}

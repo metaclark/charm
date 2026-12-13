@@ -74,6 +74,8 @@ a { color: inherit; text-decoration: none; }
 .stage-canvas.flat .stage-total b { font-size: 18px; }
 .stage-total small { font-size: 10.5px; color: var(--muted); }
 .stage-total b { font-size: 17px; font-weight: 800; }
+/* Tròn: căn giữa theo tâm vòng (cao hơn tâm khung vẽ) */
+.stage-canvas.round .stage-total { inset: auto 0; top: var(--ring-cy, 42%); transform: translateY(-50%); }
 /* Tròn: "+ Liên hệ" xuống dòng riêng cho gọn trong lòng vòng */
 .stage-canvas.round .stage-total b { display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
 .stage-canvas.round .stage-total b > .ask { font-size: 11px; }

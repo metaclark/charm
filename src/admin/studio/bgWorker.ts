@@ -55,18 +55,18 @@ function load(): Promise<Seg> {
 }
 
 ctx.onmessage = async (e) => {
-  const { data, width, height } = e.data as { data: ArrayBuffer; width: number; height: number };
+  const { id, data, width, height } = e.data as { id: number; data: ArrayBuffer; width: number; height: number };
   try {
     const s = await load();
-    ctx.postMessage({ type: 'stage', stage: 'infer' });
+    ctx.postMessage({ type: 'stage', stage: 'infer', id });
     const out = await s(new RawImage(new Uint8ClampedArray(data), width, height, 4));
     const m = out[0].mask;
     const src = m.data as ArrayLike<number>;
     const ch = m.channels || 1;
     const a = new Uint8ClampedArray(m.width * m.height);
     for (let i = 0; i < a.length; i++) a[i] = src[i * ch];
-    ctx.postMessage({ type: 'done', mask: a, width: m.width, height: m.height }, [a.buffer]);
+    ctx.postMessage({ type: 'done', id, mask: a, width: m.width, height: m.height }, [a.buffer]);
   } catch (err) {
-    ctx.postMessage({ type: 'error', message: (err as Error)?.message ?? String(err) });
+    ctx.postMessage({ type: 'error', id, message: (err as Error)?.message ?? String(err) });
   }
 };

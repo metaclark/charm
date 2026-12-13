@@ -79,3 +79,5 @@
 .st-switch.on { background: var(--accent); }
 .st-switch.on i { transform: translateX(16px); }
 .st-switch:disabled { opacity: .45; }
+.st-stack { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.st-stack .st-row input[type=range] { min-width: 0; }

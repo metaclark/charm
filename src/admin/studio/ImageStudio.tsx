@@ -405,7 +405,7 @@ export function ImageStudio({ source, anchor, onCancel, onSave }: Props) {
 
       <div className="st-panel" hidden={tool === 'anchor'}>
         {tool === 'erase' || tool === 'keep' ? (
-          <>
+          <div className="st-stack">
             {S.current.m1 && (
               <div className="st-row">
                 <span>Xoá bóng</span>
@@ -421,7 +421,7 @@ export function ImageStudio({ source, anchor, onCancel, onSave }: Props) {
               <input type="range" min={6} max={44} value={brush} onChange={(e) => setBrush(+e.target.value)} />
               <i className="st-dot" style={{ width: brush, height: brush }} />
             </label>
-          </>
+          </div>
         ) : tool === 'rotate' ? (
           <div className="st-row">
             <button className="st-icon" onClick={() => turn(-1)} disabled={!ready} aria-label="Xoay trái 90°"><Icon name="undo" /></button>

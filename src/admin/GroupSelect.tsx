@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Icon } from '../components/Icon';
+import { fold, makeMatcher } from '../lib/search';
 
 export type GroupOpt = { name: string; count: number };
 
@@ -8,9 +9,12 @@ export function GroupPicker({ value, options, title = 'Chọn nhóm', onPick, on
   value?: string; options: GroupOpt[]; title?: string; onPick: (name: string) => void; onClose: () => void;
 }) {
   const [q, setQ] = useState('');
-  const needle = q.trim().toLowerCase();
-  const shown = options.filter((o) => !needle || o.name.toLowerCase().includes(needle));
-  const exact = options.some((o) => o.name.toLowerCase() === needle);
+  const needle = q.trim();
+  const match = makeMatcher(q);
+  const shown = options.filter((o) => !match || match(o.name));
+  // Trùng tên bỏ qua dấu ("con giap" = "Con giáp") thì dùng nhóm có sẵn, không tạo nhóm mới
+  const exactOpt = needle ? options.find((o) => fold(o.name) === fold(needle)) : undefined;
+  const exact = !!exactOpt;
   const pick = (n: string) => { onPick(n); onClose(); };
   return (
     <div className="overlay" onClick={onClose}>
@@ -20,7 +24,7 @@ export function GroupPicker({ value, options, title = 'Chọn nhóm', onPick, on
         <div className="a-search gsel-search">
           <Icon name="search" size={16} />
           <input autoFocus placeholder="Tìm hoặc gõ tên nhóm mới" value={q} onChange={(e) => setQ(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter' && needle) pick(shown[0] && !exact ? q.trim() : (shown[0]?.name ?? q.trim())); }} />
+            onKeyDown={(e) => { if (e.key === 'Enter' && needle) pick(exactOpt?.name ?? q.trim()); }} />
         </div>
         <div className="gsel-list">
           {shown.map((o) => (

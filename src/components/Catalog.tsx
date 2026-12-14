@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { formatVnd, groupsOf } from '../catalog';
 import { formatChi } from '../lib/pricing';
+import { makeMatcher } from '../lib/search';
 import { useCatalog } from '../data/catalogStore';
 import { useMix } from '../store';
 import type { Bead, CatalogTab, Charm } from '../types';
@@ -109,8 +110,9 @@ function ItemGrid({ items, kind, query }: { items: (Charm | Bead)[]; kind: 'char
   }, [visible, order]);
 
   const q = query.trim().toLowerCase();
+  const match = makeMatcher(query);
   const filtered = visible.filter((i) => {
-    if (q) return i.name.toLowerCase().includes(q) || i.code.toLowerCase().includes(q) || i.group.toLowerCase().includes(q);
+    if (match) return match(i.name, i.code, i.group);
     if (group === 'Tất cả') return true;
     if (group === 'Mới') return i.isNew;
     return i.group === group;

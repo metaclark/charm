@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { formatVnd } from '../catalog';
 import { Icon } from '../components/Icon';
 import { charmGoldPrice, formatChi } from '../lib/pricing';
+import { makeMatcher } from '../lib/search';
 import { db, toast } from './api';
 import { Editor } from './Editor';
 import { GroupPicker, type GroupOpt } from './GroupSelect';
@@ -105,13 +106,13 @@ export function ProductList({ kind }: { kind: KindId }) {
     }
   };
 
-  const needle = q.trim().toLowerCase();
+  const match = makeMatcher(q);
   const filteredRows = all.filter((r) => {
     if (filter === 'on' && (r.sold_out || r.hidden)) return false;
     if (filter === 'sold' && !r.sold_out) return false;
     if (filter === 'hidden' && !r.hidden) return false;
-    if (!needle) return true;
-    return [r.code, k.title(r), r.group_name].some((s) => String(s ?? '').toLowerCase().includes(needle));
+    if (!match) return true;
+    return match(r.code, k.title(r), r.group_name);
   });
   const shown = sort === 'shop' ? filteredRows : filteredRows.map((r, i) => [r, i] as const).sort((a, b) => cmp(a[0], b[0]) || a[1] - b[1]).map((x) => x[0]);
 
